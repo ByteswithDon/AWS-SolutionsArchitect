@@ -1,0 +1,51 @@
+{
+ "examDate": "2026-12-23",
+ "passMark": "720 of 1000 · 65 questions · 130 minutes",
+ "weeks": [
+  {
+   "label": "Week 1 · 2–8 December",
+   "focus": "Secure and Resilient",
+   "why": "They are 56% of the exam and your two lowest diagnostic scores. Everything else can wait.",
+   "do": [
+    "Work every Secure and Resilient station lesson through all four phases, then tick Got it.",
+    "Run the Secure practice set, then the Resilient set. Read the explanation on every option, including the ones you got right.",
+    "Target: 70% on both sets by Sunday."
+   ]
+  },
+  {
+   "label": "Week 2 · 9–15 December",
+   "focus": "High-performing and Cost-optimized",
+   "why": "The remaining 44%, and the domain where most people lose easy marks on storage classes and purchasing options.",
+   "do": [
+    "Work the High-performing and Cost-optimized stations the same way.",
+    "Run those two practice sets. Rerun any set you scored under 75% on.",
+    "Walk two industry routes end to end and say out loud why each station is there."
+   ]
+  },
+  {
+   "label": "Week 3 · 16–22 December",
+   "focus": "Mixed practice under time",
+   "why": "At this point the gain comes from exam technique and from the pairs the exam deliberately confuses.",
+   "do": [
+    "Run Every question as one set, untimed, and write down every one you miss.",
+    "Do the Versus tab daily until the trigger words are automatic.",
+    "Take a full official practice exam in one sitting with a timer. Aim for 80%+, because practice tests usually run harder than the real one.",
+    "Rest the day before. Nothing new after the 21st."
+   ]
+  }
+ ],
+ "official": [
+  {
+   "title": "Official SAA-C03 exam guide (domains, task statements, in-scope services)",
+   "url": "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03.html"
+  },
+  {
+   "title": "AWS Skill Builder: free Official Practice Question Set",
+   "url": "https://explore.skillbuilder.aws/learn"
+  },
+  {
+   "title": "AWS Certification: Solutions Architect Associate home",
+   "url": "https://aws.amazon.com/certification/certified-solutions-architect-associate/"
+  }
+ ]
+}

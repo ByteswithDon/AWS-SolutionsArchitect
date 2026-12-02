@@ -3,15 +3,19 @@
 {
 const D = { S: "Secure", R: "Resilient", P: "High-performing", C: "Cost-optimized" };
 const DC = Object.fromEntries(["S", "R", "P", "C"].map(k => [k, `--c:var(--${k});--cm:var(--${k}m)`]));
-const TABS = [["start", "Start here"], ["stations", "Stations"], ["routes", "Industry routes"], ["versus", "Versus"], ["papers", "Whitepapers"]];
+const TABS = [["start", "Start here"], ["practice", "Practice"], ["stations", "Stations"], ["routes", "Industry routes"], ["versus", "Versus"], ["papers", "Whitepapers"]];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const app = document.getElementById("app");
 const tabs = document.getElementById("tabs");
-let S = [], V = [], R = [], P = [], G = [], by = {};
+let S = [], V = [], R = [], P = [], G = [], Q = [], PLAN = null, by = {};
 let got = {};
 try { got = JSON.parse(localStorage.getItem("saa-got") || "{}"); } catch (e) {}
 const save = () => { try { localStorage.setItem("saa-got", JSON.stringify(got)); } catch (e) {} };
 let filter = "all", query = "";
+let qFilter = "all", qLen = 10, qset = [], qans = {};
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem("saa-practice") || "[]"); } catch (e) {}
+const saveHist = () => { try { localStorage.setItem("saa-practice", JSON.stringify(hist.slice(-40))); } catch (e) {} };
 
 const bar = (label, pct, c, right) => `<div class="bar" style="${c}"><div class="lab"><span>${esc(label)}</span><span>${esc(right)}</span></div><div class="tr"><div class="fl" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div></div>`;
 const gotBox = id => `<label class="got"><input type="checkbox" data-got="${esc(id)}" ${got[id] ? "checked" : ""}> Got it: I can draw it and explain why</label>`;
@@ -27,12 +31,25 @@ function viewStart() {
   <p class="lead">Latest diagnostic: ${esc(d?.source)}, ${esc(d?.date)}. ${esc(d?.note)}</p>
   <div class="score"><div><div class="big">${pct}%</div><div class="prog">${esc(d?.correct)} of ${esc(d?.total)} correct · target 72%+ on TD, 80%+ before exam day</div></div>
   <div class="bars">${Object.keys(D).map(k => bar(D[k], d?.domains[k] || 0, DC[k], Math.round(d?.domains[k] || 0) + "%")).join("")}</div></div>
-  <div class="callout"><h3>Your next move</h3><p>Start with the Secure and Resilient stations. They make up 56% of the exam and they're your lowest scores. Open each station's lesson and work through all four phases before ticking "Got it".</p></div>
+  ${planBlock()}
   <h2 style="margin-top:34px">Your progress</h2><div class="bars">${prog}</div>
   <h2 style="margin-top:34px">Score history</h2>
   <p class="lead">Add each practice test to <code>data/diagnostics.json</code> and redeploy. This table becomes your record.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Source</th><th>Score</th><th>Note</th></tr></thead><tbody>${hist}</tbody></table></div>
   </section>`;
+}
+
+function planBlock() {
+  if (!PLAN) return "";
+  const days = Math.round((new Date(PLAN.examDate + "T00:00:00Z") - new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z")) / 86400000);
+  const when = days > 1 ? `${days} days to go` : days === 1 ? "Tomorrow" : days === 0 ? "Today" : "Exam date has passed";
+  const weeks = PLAN.weeks.map(w => `<div class="week"><h3>${esc(w.label)}</h3><p class="wfocus">${esc(w.focus)}</p>
+    <p class="clue">${esc(w.why)}</p><ul>${w.do.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  return `<div class="countdown"><div><span class="cdays">${esc(when)}</span>
+      <span class="prog">Exam ${esc(PLAN.examDate)} · ${esc(PLAN.passMark)}</span></div>
+    <a class="btn" href="#practice">Go to practice</a></div>
+    <div class="weeks">${weeks}</div>
+    <p class="links" style="margin-top:14px">${PLAN.official.map(o => ext(o.url, o.title)).join("")}</p>`;
 }
 
 function card(s) {
@@ -75,6 +92,83 @@ const viewVersus = () => `<section class="band"><h2>Versus: where the exam tries
 
 const viewPapers = () => `<section class="band"><h2>Whitepapers and deep dives</h2><p class="lead">Read the section for whichever domain you're working on that week, not the whole thing.</p>
   <div class="papers">${P.map(p => `<div class="paper"><span class="tag ${esc(p.domain)}" style="${DC[p.domain]}">${esc(D[p.domain])}</span>${ext(p.url, p.title)}<span class="clue">${esc(p.why)}</span></div>`).join("")}</div></section>`;
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function newSet() {
+  const pool = Q.filter(q => qFilter === "all" || q.domain === qFilter);
+  const n = qLen === "all" ? pool.length : Math.min(qLen, pool.length);
+  qset = shuffle(pool.slice()).slice(0, n).map(q => ({ q, order: shuffle(q.options.map((_, i) => i)) }));
+  qans = {};
+}
+
+const isRight = q => {
+  const a = qans[q.id];
+  if (!a) return false;
+  const want = new Set(q.options.map((o, i) => o.correct ? i : -1).filter(i => i >= 0));
+  return a.picked.length === want.size && a.picked.every(i => want.has(i));
+};
+
+function recordSet() {
+  const done = qset.filter(x => qans[x.q.id]?.checked);
+  if (done.length !== qset.length || !qset.length) return;
+  const correct = done.filter(x => isRight(x.q)).length;
+  const last = hist[hist.length - 1];
+  const stamp = qset.map(x => x.q.id).join(",");
+  if (last && last.stamp === stamp && last.correct === correct) return;
+  hist.push({ date: new Date().toISOString().slice(0, 10), scope: qFilter, total: qset.length, correct, stamp });
+  saveHist();
+}
+
+function qCard(item, n) {
+  const { q, order } = item;
+  const a = qans[q.id], checked = !!a?.checked;
+  const need = q.options.filter(o => o.correct).length;
+  const kind = q.type === "multi" ? "checkbox" : "radio";
+  const opts = order.map(i => {
+    const o = q.options[i], picked = a?.picked.includes(i);
+    const state = checked ? (o.correct ? " right" : (picked ? " wrong" : "")) : "";
+    const mine = checked && picked ? `<span class="mine">your answer</span>` : "";
+    return `<label class="opt${state}">
+      <input type="${kind}" name="q-${esc(q.id)}" data-pick="${esc(q.id)}" value="${i}" ${picked ? "checked" : ""} ${checked ? "disabled" : ""}>
+      <span class="otext">${esc(o.text)}${mine}</span>
+      ${checked ? `<span class="why">${o.correct ? "✓ " : "✗ "}${esc(o.why)}</span>` : ""}
+    </label>`;
+  }).join("");
+  const verdict = checked ? `<p class="verdict ${isRight(q) ? "ok" : "no"}">${isRight(q) ? "Correct" : "Not quite"}</p>` : "";
+  return `<article class="qcard ${esc(q.domain)}" style="${DC[q.domain]}" id="q-${esc(q.id)}">
+    <div class="qhead"><span class="qnum">${n}</span><span class="tag ${esc(q.domain)}">${esc(D[q.domain])}</span>
+      <span class="clue">Task ${esc(q.task)}${q.type === "multi" ? ` · choose ${need}` : ""}</span>${verdict}</div>
+    <p class="stem">${esc(q.stem)}</p>
+    <div class="opts">${opts}</div>
+    ${checked
+      ? `<p class="takeaway"><span class="k">Remember:</span> ${esc(q.takeaway)}</p>
+         <p class="links">${q.services.filter(id => by[id]).map(id => `<a href="#lesson-${esc(id)}">${esc(by[id].name)} lesson →</a>`).join("")}</p>`
+      : `<div class="row"><button class="btn" data-check="${esc(q.id)}">Check answer</button></div>`}
+  </article>`;
+}
+
+function viewPractice() {
+  if (!qset.length) newSet();
+  const done = qset.filter(x => qans[x.q.id]?.checked);
+  const correct = done.filter(x => isRight(x.q)).length;
+  const pct = done.length ? Math.round(correct / done.length * 100) : 0;
+  const chips = [["all", "All domains"], ...Object.entries(D)].map(([k, v]) =>
+    `<button class="chip ${k === "all" ? "" : k}" data-qf="${k}" aria-pressed="${qFilter === k}" style="${k === "all" ? "" : DC[k]}">${v}</button>`).join("");
+  const lens = [10, 20, 40, "all"].map(n =>
+    `<button class="chip" data-qlen="${n}" aria-pressed="${qLen === n}">${n === "all" ? "Every question" : n + " questions"}</button>`).join("");
+  const recent = hist.slice(-6).reverse().map(h =>
+    `<tr><td>${esc(h.date)}</td><td>${esc(h.scope === "all" ? "All domains" : D[h.scope])}</td><td>${esc(h.correct)} / ${esc(h.total)}</td><td>${Math.round(h.correct / h.total * 100)}%</td></tr>`).join("");
+  return `<section class="band">
+  <h2>Practice</h2>
+  <p class="lead">${Q.length} scenario questions, weighted like the real exam. Every option is explained, right or wrong, because knowing why the other three fail is what the exam actually tests. The real thing is 65 questions in 130 minutes, and 720 of 1000 passes.</p>
+  <div class="filters">${chips}</div>
+  <div class="filters">${lens}<button class="btn ghost" data-newset>New set</button></div>
+  <div class="tally"><b>${done.length} of ${qset.length} answered</b>${done.length ? ` · ${correct} correct · <b>${pct}%</b>` : ""}</div>
+  <div class="qlist">${qset.map((x, i) => qCard(x, i + 1)).join("")}</div>
+  ${recent ? `<h2 style="margin-top:34px">Your practice history</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Scope</th><th>Score</th><th>%</th></tr></thead><tbody>${recent}</tbody></table></div>` : ""}
+  </section>`;
+}
 
 function viewLesson(id) {
   const s = by[id];
@@ -122,10 +216,11 @@ function render() {
   const isLesson = h.startsWith("lesson-");
   const tab = isLesson ? "stations" : (TABS.some(t => t[0] === h) ? h : "start");
   tabs.innerHTML = TABS.map(([k, v]) => `<button role="tab" data-v="${k}" aria-selected="${k === tab}">${v}</button>`).join("");
-  app.innerHTML = isLesson ? viewLesson(h.slice(7)) : { start: viewStart, stations: viewStations, routes: viewRoutes, versus: viewVersus, papers: viewPapers }[tab]();
+  app.innerHTML = isLesson ? viewLesson(h.slice(7)) : { start: viewStart, practice: viewPractice, stations: viewStations, routes: viewRoutes, versus: viewVersus, papers: viewPapers }[tab]();
   if (tab === "stations" && !isLesson) applyFilter();
   for (const t of document.querySelectorAll(".track")) { t.addEventListener("scroll", () => fade(t), { passive: true }); fade(t); }
   document.title = isLesson && by[h.slice(7)] ? by[h.slice(7)].name + " · SAA-C03 Study Map" : "SAA-C03 Study Map";
+  if (!isLesson && location.hash.slice(1) === "practice") return;
   scrollTo(0, 0);
 }
 
@@ -133,14 +228,42 @@ tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (
 app.addEventListener("click", e => {
   const f = e.target.closest("[data-f]");
   if (f) { filter = f.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.setAttribute("aria-pressed", x === f)); applyFilter(); }
+  const qf = e.target.closest("[data-qf]");
+  if (qf) { qFilter = qf.dataset.qf; newSet(); render(); return; }
+  const ql = e.target.closest("[data-qlen]");
+  if (ql) { qLen = ql.dataset.qlen === "all" ? "all" : +ql.dataset.qlen; newSet(); render(); return; }
+  if (e.target.closest("[data-newset]")) { newSet(); render(); return; }
+  const ck = e.target.closest("[data-check]");
+  if (ck) {
+    const id = ck.dataset.check;
+    if (!qans[id]?.picked.length) { ck.textContent = "Pick an answer first"; return; }
+    qans[id].checked = true;
+    recordSet();
+    const y = scrollY; render(); scrollTo(0, y);
+    document.getElementById("q-" + id)?.scrollIntoView({ block: "nearest" });
+    return;
+  }
   const r = e.target.closest("[data-reveal]");
   if (r) { const a = r.closest("div").parentElement.querySelector(".answer"); a.hidden = !a.hidden; r.textContent = a.hidden ? "Reveal the answer" : "Hide the answer"; }
 });
 app.addEventListener("input", e => { if (e.target.id === "q") { query = e.target.value; applyFilter(); } });
-app.addEventListener("change", e => { const id = e.target.dataset.got; if (id) { got[id] = e.target.checked; save(); } });
+app.addEventListener("change", e => {
+  const id = e.target.dataset.got;
+  if (id) { got[id] = e.target.checked; save(); }
+  const qid = e.target.dataset.pick;
+  if (qid) {
+    const q = Q.find(x => x.id === qid), v = +e.target.value;
+    qans[qid] = qans[qid] || { picked: [], checked: false };
+    if (q.type === "multi") {
+      const p = new Set(qans[qid].picked);
+      e.target.checked ? p.add(v) : p.delete(v);
+      qans[qid].picked = [...p];
+    } else qans[qid].picked = [v];
+  }
+});
 window.addEventListener("hashchange", render);
 
-Promise.all(["services", "versus", "routes", "papers", "diagnostics"].map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error(n + ".json: HTTP " + r.status); return r.json(); })))
-  .then(([s, v, r, p, g]) => { S = s; V = v; R = r; P = p; G = g; by = Object.fromEntries(S.map(x => [x.id, x])); render(); })
+Promise.all(["services", "versus", "routes", "papers", "diagnostics", "questions", "plan"].map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error(n + ".json: HTTP " + r.status); return r.json(); })))
+  .then(([s, v, r, p, g, q, pl]) => { S = s; V = v; R = r; P = p; G = g; Q = q; PLAN = pl; by = Object.fromEntries(S.map(x => [x.id, x])); render(); })
   .catch(err => { app.innerHTML = `<section class="band"><h2>Couldn't load the study data</h2><p class="lead">${esc(err.message)}. If you opened index.html straight from disk, run <code>npx serve site</code> instead.</p></section>`; });
 }

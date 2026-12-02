@@ -1,0 +1,2047 @@
+[
+ {
+  "id": "s1",
+  "domain": "S",
+  "task": "1.1",
+  "type": "one",
+  "services": [
+   "sts",
+   "iam"
+  ],
+  "stem": "A third-party analytics vendor must read objects from one S3 bucket in your account. The vendor has its own AWS account. Security requires that no long-lived credentials ever leave your account.",
+  "options": [
+   {
+    "text": "Create an IAM role that trusts the vendor's account ID, require an external ID, and grant s3:GetObject on that bucket only.",
+    "correct": true,
+    "why": "Correct. Cross-account access is a role the vendor assumes. The external ID blocks the confused-deputy problem, where another of the vendor's clients could trick them into using your role."
+   },
+   {
+    "text": "Create an IAM user for the vendor, attach a bucket-scoped policy, and send them the access key and secret.",
+    "correct": false,
+    "why": "Long-lived access keys are exactly what the requirement forbids, and they cannot be rotated or revoked on the vendor's side."
+   },
+   {
+    "text": "Make the bucket public and give the vendor the object URLs.",
+    "correct": false,
+    "why": "Public access exposes the data to everyone, not only the vendor."
+   },
+   {
+    "text": "Add the vendor's account to your AWS Organization and apply an SCP allowing s3:GetObject.",
+    "correct": false,
+    "why": "SCPs only cap permissions, they never grant them, and you would not absorb a vendor into your Organization."
+   }
+  ],
+  "takeaway": "Cross-account access is always a role plus AssumeRole. 'Third-party vendor' adds the external ID."
+ },
+ {
+  "id": "s2",
+  "domain": "S",
+  "task": "1.3",
+  "type": "one",
+  "services": [
+   "kms",
+   "s3"
+  ],
+  "stem": "A company stores customer records in S3 and must be able to prove which individual decrypted any given object, and must control the key's rotation schedule itself.",
+  "options": [
+   {
+    "text": "SSE-KMS with a customer managed key.",
+    "correct": true,
+    "why": "Correct. A customer managed key gives you the key policy, a rotation schedule you set, and a CloudTrail entry for every Decrypt call naming the caller."
+   },
+   {
+    "text": "SSE-S3 with Amazon S3 managed keys.",
+    "correct": false,
+    "why": "SSE-S3 is encryption at rest, but you do not own the key, cannot set its rotation, and get no per-object CloudTrail record of key use."
+   },
+   {
+    "text": "SSE-KMS with an AWS managed key.",
+    "correct": false,
+    "why": "Close, but an AWS managed key rotates on AWS's schedule and you cannot edit its key policy. The requirement is control over rotation."
+   },
+   {
+    "text": "Client-side encryption with keys in Parameter Store.",
+    "correct": false,
+    "why": "Workable but it puts key management back on you, with no automatic rotation and no per-use audit trail."
+   }
+  ],
+  "takeaway": "'We must control rotation' or 'who decrypted this?' means SSE-KMS with a customer managed key."
+ },
+ {
+  "id": "s3q",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "ssm",
+   "vpc"
+  ],
+  "stem": "An audit requires that no security group anywhere allows inbound port 22. Engineers still need interactive shell access to instances in private subnets.",
+  "options": [
+   {
+    "text": "Use Systems Manager Session Manager with an instance profile granting AmazonSSMManagedInstanceCore.",
+    "correct": true,
+    "why": "Correct. Session Manager connects outbound through the SSM agent, so no inbound rule and no bastion are needed, and every session is logged."
+   },
+   {
+    "text": "Put a bastion host in a public subnet and allow port 22 from the office IP range only.",
+    "correct": false,
+    "why": "This still requires an inbound port 22 rule, which the audit forbids."
+   },
+   {
+    "text": "Use EC2 Instance Connect from the console.",
+    "correct": false,
+    "why": "EC2 Instance Connect still opens an SSH connection on port 22 and needs an inbound rule from the AWS IP range."
+   },
+   {
+    "text": "Attach the instances to a Client VPN endpoint and SSH over the VPN.",
+    "correct": false,
+    "why": "The VPN changes where the traffic comes from, but the security group still needs an inbound rule on port 22."
+   }
+  ],
+  "takeaway": "'No open port 22' and 'no bastion' is Session Manager. It is one of the most reliable right answers on the exam."
+ },
+ {
+  "id": "s4",
+  "domain": "S",
+  "task": "1.2",
+  "type": "multi",
+  "services": [
+   "privatelink",
+   "endpoints"
+  ],
+  "stem": "Instances in a private subnet with no NAT gateway must call the S3 API and the Secrets Manager API. Which two actions achieve this? (Choose two.)",
+  "options": [
+   {
+    "text": "Create a gateway VPC endpoint for S3 and add it to the subnet's route table.",
+    "correct": true,
+    "why": "Correct. Gateway endpoints serve S3 and DynamoDB, cost nothing, and work through a route-table entry."
+   },
+   {
+    "text": "Create an interface VPC endpoint for Secrets Manager with a security group allowing TCP 443.",
+    "correct": true,
+    "why": "Correct. Secrets Manager has no gateway endpoint, so it needs an interface endpoint, which is an ENI reached over HTTPS."
+   },
+   {
+    "text": "Create an interface VPC endpoint for S3 and a gateway endpoint for Secrets Manager.",
+    "correct": false,
+    "why": "Reversed. Gateway endpoints exist only for S3 and DynamoDB; there is no gateway endpoint for Secrets Manager."
+   },
+   {
+    "text": "Add a NAT gateway in a public subnet and route 0.0.0.0/0 to it.",
+    "correct": false,
+    "why": "It would work, but the question rules out a NAT gateway, and endpoints keep the traffic off the internet entirely."
+   },
+   {
+    "text": "Attach an internet gateway directly to the private subnet's route table.",
+    "correct": false,
+    "why": "That would make the subnet public, which defeats the design and does not give instances without public IPs any route out."
+   }
+  ],
+  "takeaway": "Gateway endpoint: S3 and DynamoDB, free, route table. Interface endpoint: everything else, hourly plus per GB, ENI and security group."
+ },
+ {
+  "id": "s5",
+  "domain": "S",
+  "task": "1.1",
+  "type": "one",
+  "services": [
+   "org",
+   "controltower"
+  ],
+  "stem": "A company with 60 AWS accounts must guarantee that no account, not even its root user, can disable CloudTrail.",
+  "options": [
+   {
+    "text": "Apply a service control policy at the organizational unit denying cloudtrail:StopLogging and cloudtrail:DeleteTrail.",
+    "correct": true,
+    "why": "Correct. An SCP caps the maximum permissions for every principal in the account, including the root user, which no IAM policy can do."
+   },
+   {
+    "text": "Attach an IAM policy denying those actions to every user in every account.",
+    "correct": false,
+    "why": "IAM policies do not restrict the account root user, and maintaining them across 60 accounts is unmanageable."
+   },
+   {
+    "text": "Enable CloudTrail log file validation.",
+    "correct": false,
+    "why": "Validation detects tampering with delivered log files; it does not stop someone turning the trail off."
+   },
+   {
+    "text": "Turn on AWS Config with a rule that re-enables the trail.",
+    "correct": false,
+    "why": "That is detection and remediation after the fact, not prevention. The requirement is that it cannot be disabled."
+   }
+  ],
+  "takeaway": "'Not even the root user' is the signature of a service control policy."
+ },
+ {
+  "id": "s6",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "waf",
+   "shield",
+   "cloudfront"
+  ],
+  "stem": "A public web application behind CloudFront is being hit by SQL injection attempts and by a volumetric flood from a rotating set of IPs. The business also wants protection from the bill spike a large attack would cause.",
+  "options": [
+   {
+    "text": "AWS WAF with managed rule groups and a rate-based rule, plus AWS Shield Advanced.",
+    "correct": true,
+    "why": "Correct. WAF handles layer 7 content such as SQL injection and rate limiting; Shield Advanced adds the response team and, crucially here, cost protection against scaling charges from an attack."
+   },
+   {
+    "text": "AWS WAF with managed rule groups only.",
+    "correct": false,
+    "why": "WAF covers the injection and rate limiting but gives no billing protection, which the question explicitly asks for."
+   },
+   {
+    "text": "Shield Standard, which is already enabled at no charge.",
+    "correct": false,
+    "why": "Shield Standard covers common layer 3 and 4 attacks but does nothing about SQL injection and offers no cost protection."
+   },
+   {
+    "text": "Network ACLs denying the attacking IP ranges.",
+    "correct": false,
+    "why": "NACLs cannot inspect request content, and the question says the IPs rotate, so a static deny list will not hold."
+   }
+  ],
+  "takeaway": "WAF for layer 7 content, Shield Advanced when the question mentions a response team or bill protection."
+ },
+ {
+  "id": "s7",
+  "domain": "S",
+  "task": "1.3",
+  "type": "one",
+  "services": [
+   "acm",
+   "cloudfront"
+  ],
+  "stem": "A CloudFront distribution serving example.com must use HTTPS with a certificate that renews automatically. The origin ALB is in ap-southeast-2.",
+  "options": [
+   {
+    "text": "Request a DNS-validated ACM certificate in us-east-1 and attach it to the distribution.",
+    "correct": true,
+    "why": "Correct. CloudFront only reads certificates from us-east-1, regardless of where the origin lives, and DNS validation lets ACM renew without anyone touching it."
+   },
+   {
+    "text": "Request an ACM certificate in ap-southeast-2 and attach it to the distribution.",
+    "correct": false,
+    "why": "CloudFront cannot use a certificate from any Region other than us-east-1."
+   },
+   {
+    "text": "Import a purchased certificate into ACM in us-east-1.",
+    "correct": false,
+    "why": "Imported certificates cannot be auto-renewed by ACM; you would have to re-import before expiry."
+   },
+   {
+    "text": "Terminate TLS at the ALB and use HTTP between CloudFront and the viewer.",
+    "correct": false,
+    "why": "That leaves the viewer connection unencrypted, which is the leg the question is about."
+   }
+  ],
+  "takeaway": "CloudFront certificates live in us-east-1. Only DNS-validated ACM certificates renew themselves."
+ },
+ {
+  "id": "s8",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "sg"
+  ],
+  "stem": "A single IP address is scanning a public subnet. The team wants to block that one address at the subnet boundary.",
+  "options": [
+   {
+    "text": "Add a deny rule for that IP in the subnet's network ACL with a lower rule number than any allow rule.",
+    "correct": true,
+    "why": "Correct. NACLs are the only one of the two that can express a deny, they act at the subnet boundary, and rules are evaluated in number order."
+   },
+   {
+    "text": "Add a deny rule for that IP to the instances' security group.",
+    "correct": false,
+    "why": "Security groups have no deny rules at all. They only allow."
+   },
+   {
+    "text": "Remove the inbound allow rule from the security group.",
+    "correct": false,
+    "why": "That blocks everybody, not just the scanner."
+   },
+   {
+    "text": "Add an outbound deny rule to the security group for that IP.",
+    "correct": false,
+    "why": "Again, security groups cannot deny, and the traffic in question is inbound."
+   }
+  ],
+  "takeaway": "Need to block something specific? It has to be a NACL. Security groups allow only, and are stateful."
+ },
+ {
+  "id": "s9",
+  "domain": "S",
+  "task": "1.1",
+  "type": "one",
+  "services": [
+   "identitycenter",
+   "cognito"
+  ],
+  "stem": "A retailer's mobile app needs sign-up, sign-in and social login for several million shoppers, and the app must call API Gateway on their behalf.",
+  "options": [
+   {
+    "text": "Amazon Cognito user pools for sign-in, with an identity pool for temporary AWS credentials.",
+    "correct": true,
+    "why": "Correct. User pools handle the directory and social federation; identity pools exchange the token for short-lived AWS credentials."
+   },
+   {
+    "text": "AWS IAM Identity Center with an external identity provider.",
+    "correct": false,
+    "why": "Identity Center is for workforce users across AWS accounts, not for millions of application customers."
+   },
+   {
+    "text": "An IAM user for each shopper.",
+    "correct": false,
+    "why": "IAM has a hard quota on users per account and was never meant for application end users."
+   },
+   {
+    "text": "AWS Directory Service with AD Connector.",
+    "correct": false,
+    "why": "That federates a corporate directory. Shoppers are not in a corporate directory."
+   }
+  ],
+  "takeaway": "App customers: Cognito. Employees across accounts: IAM Identity Center."
+ },
+ {
+  "id": "s10",
+  "domain": "S",
+  "task": "1.3",
+  "type": "one",
+  "services": [
+   "secrets",
+   "ssm"
+  ],
+  "stem": "An application reads a database password at startup. Compliance requires the password be changed every 30 days with no code change and no downtime.",
+  "options": [
+   {
+    "text": "AWS Secrets Manager with automatic rotation enabled on the secret.",
+    "correct": true,
+    "why": "Correct. Secrets Manager runs a rotation Lambda on a schedule and updates the secret in place, so the application keeps reading the same secret ID."
+   },
+   {
+    "text": "Systems Manager Parameter Store SecureString with a KMS key.",
+    "correct": false,
+    "why": "Parameter Store encrypts the value but has no built-in rotation, so something would have to rotate it for you."
+   },
+   {
+    "text": "An encrypted environment variable on the compute, updated at each deploy.",
+    "correct": false,
+    "why": "Rotation then depends on a deploy, which is both a code or config change and a source of downtime."
+   },
+   {
+    "text": "An S3 object encrypted with SSE-KMS and a bucket policy.",
+    "correct": false,
+    "why": "Storage with no rotation mechanism, and a weaker fit than a purpose-built secrets store."
+   }
+  ],
+  "takeaway": "Rotation required means Secrets Manager. No rotation and cost matters means Parameter Store."
+ },
+ {
+  "id": "s11",
+  "domain": "S",
+  "task": "1.3",
+  "type": "one",
+  "services": [
+   "config",
+   "cloudtrail"
+  ],
+  "stem": "After an incident, an investigator must determine both who changed a security group and what the rule set looked like before the change.",
+  "options": [
+   {
+    "text": "CloudTrail for the API call and its caller, and AWS Config for the configuration timeline.",
+    "correct": true,
+    "why": "Correct. These are complements: CloudTrail records the action and the identity, Config records the resource's state before and after."
+   },
+   {
+    "text": "CloudTrail alone.",
+    "correct": false,
+    "why": "CloudTrail shows the API call and its parameters but does not present the resource's prior configuration as a timeline."
+   },
+   {
+    "text": "AWS Config alone.",
+    "correct": false,
+    "why": "Config shows the before and after state but does not identify the principal who made the change."
+   },
+   {
+    "text": "VPC Flow Logs.",
+    "correct": false,
+    "why": "Flow logs record traffic, not configuration changes or API calls."
+   }
+  ],
+  "takeaway": "CloudTrail = who did it. Config = what it looked like. The exam pairs them deliberately."
+ },
+ {
+  "id": "s12",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "guardduty",
+   "macie",
+   "inspector"
+  ],
+  "stem": "Which service identifies that an S3 bucket contains unencrypted credit card numbers?",
+  "options": [
+   {
+    "text": "Amazon Macie.",
+    "correct": true,
+    "why": "Correct. Macie classifies the contents of S3 objects and flags sensitive data such as PII and payment card numbers."
+   },
+   {
+    "text": "Amazon GuardDuty.",
+    "correct": false,
+    "why": "GuardDuty watches behaviour in CloudTrail, VPC Flow Logs and DNS logs. It does not read the contents of your objects."
+   },
+   {
+    "text": "Amazon Inspector.",
+    "correct": false,
+    "why": "Inspector scans EC2, container images and Lambda for software vulnerabilities, not data contents."
+   },
+   {
+    "text": "AWS Config.",
+    "correct": false,
+    "why": "Config evaluates resource configuration, such as whether the bucket is public, not what is inside the objects."
+   }
+  ],
+  "takeaway": "Macie reads data. GuardDuty watches behaviour. Inspector scans for CVEs. Config checks settings."
+ },
+ {
+  "id": "s13",
+  "domain": "S",
+  "task": "1.1",
+  "type": "one",
+  "services": [
+   "ram",
+   "vpc"
+  ],
+  "stem": "A central networking account owns a VPC. Fifteen application accounts must launch resources into its private subnets while networking keeps control of routing.",
+  "options": [
+   {
+    "text": "Share the subnets with AWS Resource Access Manager to the Organization.",
+    "correct": true,
+    "why": "Correct. RAM shared subnets are the shared-VPC pattern: participants launch into the subnets, the owner keeps routing, CIDRs and gateways."
+   },
+   {
+    "text": "Create a VPC peering connection from each application account to the networking VPC.",
+    "correct": false,
+    "why": "Peering connects separate VPCs; it does not let another account launch into your subnets, and fifteen peerings is a mesh to maintain."
+   },
+   {
+    "text": "Create a Transit Gateway and attach each account's own VPC.",
+    "correct": false,
+    "why": "That connects fifteen separate VPCs. The requirement is one shared VPC with central control."
+   },
+   {
+    "text": "Grant each account an IAM role with ec2:RunInstances in the networking account.",
+    "correct": false,
+    "why": "Resources would then belong to the networking account, not to the application teams."
+   }
+  ],
+  "takeaway": "'Launch into someone else's subnets' is AWS RAM, not peering and not Transit Gateway."
+ },
+ {
+  "id": "s14",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "netfw",
+   "sg"
+  ],
+  "stem": "Private instances must be allowed to reach only *.partner.example.com over HTTPS, and nothing else on the internet.",
+  "options": [
+   {
+    "text": "AWS Network Firewall with a stateful rule group allow-listing the domain.",
+    "correct": true,
+    "why": "Correct. Domain-name filtering of egress needs a firewall that inspects the TLS SNI or HTTP host header, which Network Firewall does."
+   },
+   {
+    "text": "A security group outbound rule allowing only that domain.",
+    "correct": false,
+    "why": "Security group rules take CIDRs, prefix lists and other security groups. They cannot match a domain name."
+   },
+   {
+    "text": "A network ACL outbound rule for the domain.",
+    "correct": false,
+    "why": "NACLs match IP, port and protocol only, with no notion of a hostname."
+   },
+   {
+    "text": "Route 53 Resolver forwarding rules.",
+    "correct": false,
+    "why": "That controls DNS resolution, which a determined client can bypass by connecting to the IP directly."
+   }
+  ],
+  "takeaway": "If the rule is written as a domain or URL, security groups and NACLs are both wrong."
+ },
+ {
+  "id": "s15",
+  "domain": "S",
+  "task": "1.3",
+  "type": "multi",
+  "services": [
+   "s3",
+   "kms"
+  ],
+  "stem": "An S3 bucket holds regulated records that must never be deleted for seven years, even by an administrator. Which two configurations meet this? (Choose two.)",
+  "options": [
+   {
+    "text": "Enable S3 Object Lock in compliance mode with a seven-year retention period.",
+    "correct": true,
+    "why": "Correct. In compliance mode no one, including the root user, can shorten the retention or delete the object until it expires."
+   },
+   {
+    "text": "Enable versioning on the bucket, which Object Lock requires.",
+    "correct": true,
+    "why": "Correct. Object Lock can only be used on a versioning-enabled bucket, so this is a necessary part of the answer."
+   },
+   {
+    "text": "Enable S3 Object Lock in governance mode with a seven-year retention period.",
+    "correct": false,
+    "why": "Governance mode can be overridden by a principal holding s3:BypassGovernanceRetention, so an administrator could still delete the record."
+   },
+   {
+    "text": "Apply a bucket policy denying s3:DeleteObject.",
+    "correct": false,
+    "why": "A bucket policy can be edited by anyone with permission to change it, so it is not a durable guarantee."
+   },
+   {
+    "text": "Enable MFA Delete on the bucket.",
+    "correct": false,
+    "why": "MFA Delete raises the bar but still allows deletion by the root user with an MFA token."
+   }
+  ],
+  "takeaway": "'Not even an administrator' plus a retention period is Object Lock in compliance mode, which requires versioning."
+ },
+ {
+  "id": "s16",
+  "domain": "S",
+  "task": "1.1",
+  "type": "one",
+  "services": [
+   "iam",
+   "org"
+  ],
+  "stem": "An SCP attached to an OU denies s3:DeleteBucket. An IAM policy on a user in that OU explicitly allows s3:DeleteBucket. What happens when the user tries to delete a bucket?",
+  "options": [
+   {
+    "text": "The call is denied, because an SCP denial cannot be overridden by an IAM allow.",
+    "correct": true,
+    "why": "Correct. An action must be permitted by both the SCP and an IAM policy. Any explicit deny anywhere wins."
+   },
+   {
+    "text": "The call succeeds, because the more specific IAM policy takes precedence.",
+    "correct": false,
+    "why": "Specificity does not override an explicit deny; evaluation is not a most-specific-wins contest."
+   },
+   {
+    "text": "The call succeeds if the user is an administrator.",
+    "correct": false,
+    "why": "SCPs apply to every principal in the account, administrators and the root user included."
+   },
+   {
+    "text": "The call succeeds only in the management account.",
+    "correct": false,
+    "why": "True that SCPs do not restrict the management account, but the user here is in the OU, not the management account."
+   }
+  ],
+  "takeaway": "Permission = SCP allows AND IAM allows, and any explicit deny wins. SCPs never grant anything."
+ },
+ {
+  "id": "s17",
+  "domain": "S",
+  "task": "1.2",
+  "type": "one",
+  "services": [
+   "vpn",
+   "dx"
+  ],
+  "stem": "A company needs hybrid connectivity to AWS within one week while it waits months for a dedicated circuit to be installed.",
+  "options": [
+   {
+    "text": "Set up a Site-to-Site VPN now and migrate to Direct Connect when the circuit is ready, keeping the VPN as backup.",
+    "correct": true,
+    "why": "Correct. A VPN can be up the same day over existing internet, and later becomes the encrypted failover path for the Direct Connect link."
+   },
+   {
+    "text": "Wait for Direct Connect, since a VPN cannot be used in production.",
+    "correct": false,
+    "why": "Site-to-Site VPN is a production service; it simply has internet-variable latency and bandwidth."
+   },
+   {
+    "text": "Use a Direct Connect hosted connection, which provisions in minutes.",
+    "correct": false,
+    "why": "Hosted connections are faster to obtain than dedicated ones but still require a partner and physical cross-connect, not one week reliably."
+   },
+   {
+    "text": "Use VPC peering to the on-premises network.",
+    "correct": false,
+    "why": "VPC peering connects two VPCs. It cannot reach a data centre."
+   }
+  ],
+  "takeaway": "'This week' means VPN. 'Consistent, predictable bandwidth' means Direct Connect. Often the answer is both."
+ },
+ {
+  "id": "s18",
+  "domain": "S",
+  "task": "1.3",
+  "type": "one",
+  "services": [
+   "kms"
+  ],
+  "stem": "A workload must use encryption keys stored in a single-tenant hardware security module that the company controls, to satisfy FIPS 140-2 Level 3.",
+  "options": [
+   {
+    "text": "AWS CloudHSM.",
+    "correct": true,
+    "why": "Correct. CloudHSM gives dedicated single-tenant HSMs validated to FIPS 140-2 Level 3, where you alone hold the keys."
+   },
+   {
+    "text": "AWS KMS with a customer managed key.",
+    "correct": false,
+    "why": "KMS is multi-tenant and its default HSMs are validated at FIPS 140-2 Level 3 only for some operations; the requirement here names a single-tenant HSM you control."
+   },
+   {
+    "text": "AWS Secrets Manager.",
+    "correct": false,
+    "why": "Secrets Manager stores secrets; it is not a key management hardware module."
+   },
+   {
+    "text": "Systems Manager Parameter Store with a SecureString.",
+    "correct": false,
+    "why": "That encrypts with KMS and does not provide a dedicated HSM."
+   }
+  ],
+  "takeaway": "The phrase 'single-tenant HSM' or 'FIPS 140-2 Level 3' points at CloudHSM, not KMS."
+ },
+ {
+  "id": "r1",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "rds"
+  ],
+  "stem": "An RDS for PostgreSQL database must survive the loss of an Availability Zone with no data loss, and reporting queries are slowing down the primary.",
+  "options": [
+   {
+    "text": "Enable Multi-AZ and add a read replica for the reporting queries.",
+    "correct": true,
+    "why": "Correct. Multi-AZ gives a synchronous standby for availability; a read replica is the asynchronous copy you point reports at. They solve different problems and are used together."
+   },
+   {
+    "text": "Enable Multi-AZ and point reporting at the standby.",
+    "correct": false,
+    "why": "In a Multi-AZ instance deployment the standby is not readable. Only a Multi-AZ DB cluster deployment has readable standbys."
+   },
+   {
+    "text": "Add two read replicas in other Availability Zones.",
+    "correct": false,
+    "why": "Read replicas are asynchronous, so failing over to one risks data loss, and promotion is manual."
+   },
+   {
+    "text": "Take automated snapshots every hour.",
+    "correct": false,
+    "why": "Snapshots are a recovery mechanism with an hour of potential data loss, not high availability."
+   }
+  ],
+  "takeaway": "Multi-AZ is availability, replicas are read scaling. 'No data loss' means synchronous, which means Multi-AZ."
+ },
+ {
+  "id": "r2",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "sqs",
+   "asg"
+  ],
+  "stem": "A photo-processing tier loses uploads whenever a traffic spike exceeds the worker fleet's capacity.",
+  "options": [
+   {
+    "text": "Put an SQS queue between the upload tier and the workers, and scale the workers on queue depth.",
+    "correct": true,
+    "why": "Correct. The queue absorbs the spike and decouples the tiers, and ApproximateNumberOfMessagesVisible is the right scaling metric for a backlog."
+   },
+   {
+    "text": "Increase the Auto Scaling group's maximum size.",
+    "correct": false,
+    "why": "Instances take minutes to launch, so a sudden spike still overruns the fleet and the work is still lost in flight."
+   },
+   {
+    "text": "Put an Application Load Balancer in front of the workers.",
+    "correct": false,
+    "why": "A load balancer spreads load but does not buffer it. When every target is saturated, requests still fail."
+   },
+   {
+    "text": "Use larger instances for the workers.",
+    "correct": false,
+    "why": "Vertical scaling raises the ceiling but still has one, and does nothing about work already in flight when it is hit."
+   }
+  ],
+  "takeaway": "'Requests are lost during spikes' is a buffering problem. Buffering means a queue."
+ },
+ {
+  "id": "r3",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "dr"
+  ],
+  "stem": "A business states an RTO of 10 minutes and an RPO of 1 minute, and wants to avoid paying for a full duplicate of production.",
+  "options": [
+   {
+    "text": "Warm standby: a scaled-down but running copy in the second Region, with the database continuously replicating.",
+    "correct": true,
+    "why": "Correct. A running but small environment can take traffic in minutes, and continuous replication keeps the RPO near a minute, without paying for full capacity."
+   },
+   {
+    "text": "Backup and restore from snapshots.",
+    "correct": false,
+    "why": "Restoring and rebuilding takes hours, which misses a 10-minute RTO by a wide margin."
+   },
+   {
+    "text": "Pilot light, with only the database replicating and no compute running.",
+    "correct": false,
+    "why": "Pilot light meets the RPO but the compute has to be provisioned and started, which usually exceeds 10 minutes."
+   },
+   {
+    "text": "Multi-site active-active across both Regions.",
+    "correct": false,
+    "why": "It would exceed the targets, but it costs roughly double, which the question rules out."
+   }
+  ],
+  "takeaway": "Backup/restore = hours. Pilot light = tens of minutes. Warm standby = minutes. Active-active = near zero, at full cost."
+ },
+ {
+  "id": "r4",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "sns",
+   "sqs"
+  ],
+  "stem": "One order event must trigger an inventory update, a billing job and an email, each processed independently and retried on failure without affecting the others.",
+  "options": [
+   {
+    "text": "Publish to an SNS topic with three SQS queues subscribed, one per consumer.",
+    "correct": true,
+    "why": "Correct. This is the fan-out pattern: SNS delivers once to each queue, and each consumer retries from its own queue with its own dead-letter queue."
+   },
+   {
+    "text": "Publish to an SNS topic with the three services subscribed directly.",
+    "correct": false,
+    "why": "Without a queue in between, a failed delivery is subject to SNS retry policy and can be lost. Buffering per consumer is what gives independent retry."
+   },
+   {
+    "text": "Write to one SQS queue that all three consumers poll.",
+    "correct": false,
+    "why": "Standard queue messages are consumed by one reader. The three consumers would each get a share, not a copy."
+   },
+   {
+    "text": "Use a Step Functions state machine calling the three in sequence.",
+    "correct": false,
+    "why": "That couples them into one workflow; a failure in billing affects the others, which the question forbids."
+   }
+  ],
+  "takeaway": "Fan-out with independent retry is SNS to multiple SQS queues. The queue is what buys you the retry."
+ },
+ {
+  "id": "r5",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "route53"
+  ],
+  "stem": "An application runs in two Regions. Users should normally be served by the nearest Region, and traffic must move away automatically if one becomes unhealthy.",
+  "options": [
+   {
+    "text": "Route 53 latency-based routing with health checks on each endpoint.",
+    "correct": true,
+    "why": "Correct. Latency routing picks the Region with the lowest latency for the user, and health checks remove an unhealthy endpoint from the answer set."
+   },
+   {
+    "text": "Route 53 failover routing with a primary and secondary record.",
+    "correct": false,
+    "why": "Failover sends everyone to one Region until it breaks. It does not serve users from whichever Region is nearest."
+   },
+   {
+    "text": "Route 53 weighted routing at 50/50.",
+    "correct": false,
+    "why": "Weighting splits traffic by proportion, ignoring where the user is."
+   },
+   {
+    "text": "Route 53 simple routing with both IP addresses in one record.",
+    "correct": false,
+    "why": "Simple routing returns values at random and supports no health checks."
+   }
+  ],
+  "takeaway": "Nearest = latency routing. One primary with a backup = failover. Proportional or canary = weighted."
+ },
+ {
+  "id": "r6",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "lambda",
+   "stepfn"
+  ],
+  "stem": "An order workflow has six steps, some taking up to an hour, with branching, retries and a human approval step. Operations must see where any order currently is.",
+  "options": [
+   {
+    "text": "AWS Step Functions with a standard workflow.",
+    "correct": true,
+    "why": "Correct. Step Functions handles long-running orchestration with built-in retries, choice states, wait-for-callback for human approval, and a visual execution history."
+   },
+   {
+    "text": "A single Lambda function that runs all six steps.",
+    "correct": false,
+    "why": "Lambda caps at 15 minutes, so an hour-long step cannot run, and there is no visible state."
+   },
+   {
+    "text": "A chain of SQS queues, one per step.",
+    "correct": false,
+    "why": "Possible, but there is no built-in branching, no execution history and nothing showing where an order is."
+   },
+   {
+    "text": "EventBridge rules chaining the steps.",
+    "correct": false,
+    "why": "EventBridge routes events but keeps no workflow state and gives no per-order view."
+   }
+  ],
+  "takeaway": "'Visible state', 'human approval' or 'long running with branches' is Step Functions."
+ },
+ {
+  "id": "r7",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "s3",
+   "backup"
+  ],
+  "stem": "Backups written to S3 in one Region must survive the loss of that entire Region, with minimal operational effort.",
+  "options": [
+   {
+    "text": "Enable versioning and S3 Cross-Region Replication to a bucket in a second Region.",
+    "correct": true,
+    "why": "Correct. CRR copies new objects automatically and continuously; versioning is required for it and also protects against overwrite."
+   },
+   {
+    "text": "Rely on S3's 99.999999999% durability.",
+    "correct": false,
+    "why": "Durability protects against device failure within a Region. Standard storage is not replicated across Regions."
+   },
+   {
+    "text": "Use S3 One Zone-IA to reduce cost, with lifecycle rules.",
+    "correct": false,
+    "why": "One Zone-IA is in a single Availability Zone, which is less resilient, not more."
+   },
+   {
+    "text": "Copy the objects nightly with a scheduled script.",
+    "correct": false,
+    "why": "It works but it is operational effort and leaves up to a day of exposure, which the question asks you to avoid."
+   }
+  ],
+  "takeaway": "Durability is not the same as regional resilience. Cross-Region means CRR, and CRR needs versioning."
+ },
+ {
+  "id": "r8",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "elb",
+   "asg"
+  ],
+  "stem": "A stateful web application keeps session data in each instance's memory, so users are logged out whenever Auto Scaling replaces an instance.",
+  "options": [
+   {
+    "text": "Move session state to ElastiCache so the instances become stateless.",
+    "correct": true,
+    "why": "Correct. Externalising session state is the architectural fix: any instance can then serve any user, and replacement is invisible."
+   },
+   {
+    "text": "Enable sticky sessions on the Application Load Balancer.",
+    "correct": false,
+    "why": "Stickiness keeps a user on one instance, but when that instance is replaced the session is still gone. It hides the problem rather than fixing it."
+   },
+   {
+    "text": "Disable Auto Scaling health-check replacement.",
+    "correct": false,
+    "why": "That removes self-healing, trading one failure mode for a worse one."
+   },
+   {
+    "text": "Increase the instance size so fewer replacements occur.",
+    "correct": false,
+    "why": "Size has no bearing on whether a replacement loses in-memory state."
+   }
+  ],
+  "takeaway": "The exam almost always prefers making the tier stateless over making the load balancer sticky."
+ },
+ {
+  "id": "r9",
+  "domain": "R",
+  "task": "2.2",
+  "type": "multi",
+  "services": [
+   "asg",
+   "elb"
+  ],
+  "stem": "A web tier must stay available if an entire Availability Zone fails. Which two are required? (Choose two.)",
+  "options": [
+   {
+    "text": "Configure the Auto Scaling group across at least two Availability Zones.",
+    "correct": true,
+    "why": "Correct. The ASG must have subnets in more than one AZ, or every instance dies with the zone."
+   },
+   {
+    "text": "Register the instances with a load balancer that spans the same Availability Zones.",
+    "correct": true,
+    "why": "Correct. The load balancer needs nodes in both AZs to keep routing when one fails, and its health checks take the failed targets out."
+   },
+   {
+    "text": "Enable an Auto Scaling scheduled action for peak hours.",
+    "correct": false,
+    "why": "Scheduled scaling is about predictable load, not zone failure."
+   },
+   {
+    "text": "Use a cluster placement group for the instances.",
+    "correct": false,
+    "why": "Cluster placement groups put instances close together in one AZ, which is the opposite of what is needed."
+   },
+   {
+    "text": "Enable termination protection on the instances.",
+    "correct": false,
+    "why": "That prevents accidental termination by a user; it does nothing when the underlying zone fails."
+   }
+  ],
+  "takeaway": "Surviving an AZ loss is always: spread the ASG across AZs, and a load balancer across the same AZs."
+ },
+ {
+  "id": "r10",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "apigw",
+   "lambda"
+  ],
+  "stem": "A public REST API built on Lambda must throttle each customer to an agreed request rate and require an API key.",
+  "options": [
+   {
+    "text": "Amazon API Gateway with usage plans and API keys.",
+    "correct": true,
+    "why": "Correct. Usage plans apply per-key rate and quota limits, which is precisely the API management feature being described."
+   },
+   {
+    "text": "An Application Load Balancer with Lambda targets.",
+    "correct": false,
+    "why": "An ALB can invoke Lambda but has no API keys, usage plans or per-client throttling."
+   },
+   {
+    "text": "CloudFront with a cache behaviour per customer.",
+    "correct": false,
+    "why": "CloudFront caches and can restrict, but it does not implement per-customer quotas."
+   },
+   {
+    "text": "Lambda reserved concurrency per customer.",
+    "correct": false,
+    "why": "Reserved concurrency caps a function overall; it cannot distinguish between customers."
+   }
+  ],
+  "takeaway": "API keys, usage plans, per-client throttling and request validation all point at API Gateway rather than an ALB."
+ },
+ {
+  "id": "r11",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "cloudwatch",
+   "asg"
+  ],
+  "stem": "An EC2 instance running a legacy single-instance application must be restarted automatically if its underlying hardware fails. The application cannot be made horizontally scalable.",
+  "options": [
+   {
+    "text": "A CloudWatch alarm on the StatusCheckFailed_System metric with an EC2 recover action.",
+    "correct": true,
+    "why": "Correct. The recover action migrates the instance to new hardware, keeping its instance ID, private IP and EBS volumes, which suits a single-instance legacy app."
+   },
+   {
+    "text": "An Auto Scaling group with minimum, maximum and desired all set to 1.",
+    "correct": false,
+    "why": "This is a reasonable pattern, but it replaces the instance with a fresh one, losing instance store data and the original instance identity that legacy apps often depend on."
+   },
+   {
+    "text": "A CloudWatch alarm on CPUUtilization with a reboot action.",
+    "correct": false,
+    "why": "CPU usage says nothing about hardware failure, and a reboot does not help when the host itself is impaired."
+   },
+   {
+    "text": "Enable termination protection.",
+    "correct": false,
+    "why": "That prevents deliberate termination; it does not recover from hardware failure."
+   }
+  ],
+  "takeaway": "'Legacy, cannot change the app, single instance' points to EC2 auto recovery on a system status check."
+ },
+ {
+  "id": "r12",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "dynamodb"
+  ],
+  "stem": "A globally used application needs single-digit millisecond reads and writes from users in three Regions, with each Region able to accept writes.",
+  "options": [
+   {
+    "text": "DynamoDB global tables in the three Regions.",
+    "correct": true,
+    "why": "Correct. Global tables give multi-Region, multi-active replication with local read and write latency."
+   },
+   {
+    "text": "Aurora Global Database with the primary in one Region.",
+    "correct": false,
+    "why": "Aurora Global Database has one writer Region; secondaries are read-only until promoted. The question requires writes everywhere."
+   },
+   {
+    "text": "RDS read replicas in each Region.",
+    "correct": false,
+    "why": "Read replicas are read-only, so they cannot accept writes."
+   },
+   {
+    "text": "An ElastiCache cluster in each Region.",
+    "correct": false,
+    "why": "A cache is not a system of record, and there is no cross-Region write replication here."
+   }
+  ],
+  "takeaway": "Writes in every Region = DynamoDB global tables. Fast cross-Region reads with one writer = Aurora Global Database."
+ },
+ {
+  "id": "r13",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "quotas"
+  ],
+  "stem": "A DR test in a warm standby Region fails: the Auto Scaling group cannot launch past 20 instances even though its maximum is 200.",
+  "options": [
+   {
+    "text": "The account's EC2 On-Demand instance quota in that Region is too low; request an increase through Service Quotas.",
+    "correct": true,
+    "why": "Correct. Quotas are per account and per Region, and a standby Region that normally runs little will not have a raised limit. This is a classic DR-test failure."
+   },
+   {
+    "text": "The Auto Scaling group's cooldown is too long.",
+    "correct": false,
+    "why": "Cooldown slows the rate of scaling; it does not impose a hard ceiling at a round number."
+   },
+   {
+    "text": "The subnets have run out of IP addresses.",
+    "correct": false,
+    "why": "Possible in general, but it would not stop at a round service-limit figure, and the question points at a cap."
+   },
+   {
+    "text": "The launch template references an AMI in another Region.",
+    "correct": false,
+    "why": "That would prevent every launch, not the first twenty."
+   }
+  ],
+  "takeaway": "Quotas are per Region. Raise them in the standby Region before the failover, not during it."
+ },
+ {
+  "id": "r14",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "efs",
+   "ebs"
+  ],
+  "stem": "A fleet of Linux instances across three Availability Zones must read and write the same set of files concurrently.",
+  "options": [
+   {
+    "text": "Amazon EFS mounted on every instance.",
+    "correct": true,
+    "why": "Correct. EFS is a shared NFS file system reachable from multiple AZs by many instances at once."
+   },
+   {
+    "text": "An EBS volume attached to each instance.",
+    "correct": false,
+    "why": "An EBS volume lives in one AZ and normally attaches to one instance; the instances would have separate, divergent copies."
+   },
+   {
+    "text": "EBS Multi-Attach on an io2 volume.",
+    "correct": false,
+    "why": "Multi-Attach works only within a single Availability Zone and requires a cluster-aware file system. It does not span three AZs."
+   },
+   {
+    "text": "An S3 bucket mounted as a drive.",
+    "correct": false,
+    "why": "S3 is object storage; it is not a POSIX file system, and the question describes concurrent file access."
+   }
+  ],
+  "takeaway": "Shared across AZs and POSIX = EFS. One instance, one AZ = EBS. Windows or SMB = FSx."
+ },
+ {
+  "id": "r15",
+  "domain": "R",
+  "task": "2.1",
+  "type": "one",
+  "services": [
+   "rdsproxy",
+   "lambda"
+  ],
+  "stem": "A Lambda function scaling to thousands of concurrent executions exhausts the connection limit on its Aurora MySQL database.",
+  "options": [
+   {
+    "text": "Put RDS Proxy between Lambda and Aurora.",
+    "correct": true,
+    "why": "Correct. RDS Proxy pools and reuses connections, so a large number of function instances map onto a small number of database connections."
+   },
+   {
+    "text": "Add Aurora read replicas.",
+    "correct": false,
+    "why": "Replicas add read capacity but each still has its own connection limit, and the writes still go to the primary."
+   },
+   {
+    "text": "Increase the Aurora instance size.",
+    "correct": false,
+    "why": "A bigger instance raises max_connections somewhat, but it does not fix the pattern of one connection per concurrent invocation."
+   },
+   {
+    "text": "Set Lambda reserved concurrency to 10.",
+    "correct": false,
+    "why": "It would protect the database by throttling the application, which is a workaround rather than a solution."
+   }
+  ],
+  "takeaway": "Lambda plus a relational database and 'too many connections' is RDS Proxy, every time."
+ },
+ {
+  "id": "r16",
+  "domain": "R",
+  "task": "2.2",
+  "type": "one",
+  "services": [
+   "cfn"
+  ],
+  "stem": "A pilot-light DR Region must be able to reproduce production's infrastructure exactly, on demand, with no configuration drift.",
+  "options": [
+   {
+    "text": "Keep the infrastructure in a CloudFormation template and deploy the same template to the DR Region.",
+    "correct": true,
+    "why": "Correct. One template is the only way to guarantee the two Regions match, and drift detection will tell you if someone changes a stack by hand."
+   },
+   {
+    "text": "Document the configuration in a runbook for operators to follow at failover.",
+    "correct": false,
+    "why": "Manual steps under pressure are exactly where drift and mistakes come from."
+   },
+   {
+    "text": "Take an AMI of each production instance weekly and copy it across.",
+    "correct": false,
+    "why": "AMIs capture instances but not the networking, load balancers, scaling policies or IAM around them."
+   },
+   {
+    "text": "Use AWS Backup to copy snapshots to the DR Region.",
+    "correct": false,
+    "why": "Backup handles the data. It does not recreate the infrastructure."
+   }
+  ],
+  "takeaway": "'Identical environment' and 'no drift' is infrastructure as code: CloudFormation, and StackSets if it spans accounts."
+ },
+ {
+  "id": "p1",
+  "domain": "P",
+  "task": "3.1",
+  "type": "one",
+  "services": [
+   "fsx",
+   "efs"
+  ],
+  "stem": "A Windows application fleet needs a shared file system with NTFS permissions and Active Directory authentication.",
+  "options": [
+   {
+    "text": "Amazon FSx for Windows File Server, Multi-AZ, joined to AWS Managed Microsoft AD.",
+    "correct": true,
+    "why": "Correct. FSx for Windows is the only managed AWS file system that speaks SMB with NTFS ACLs and AD integration."
+   },
+   {
+    "text": "Amazon EFS with an access point per application.",
+    "correct": false,
+    "why": "EFS is NFS only. Windows clients and NTFS permissions are outside what it does."
+   },
+   {
+    "text": "Amazon FSx for Lustre linked to an S3 bucket.",
+    "correct": false,
+    "why": "Lustre is a high-performance Linux file system for HPC and analytics, not an SMB share."
+   },
+   {
+    "text": "An EBS volume shared with Multi-Attach.",
+    "correct": false,
+    "why": "Multi-Attach needs a cluster-aware file system, stays within one AZ, and provides no AD integration."
+   }
+  ],
+  "takeaway": "The words Windows, SMB or Active Directory in a storage question mean FSx for Windows, never EFS."
+ },
+ {
+  "id": "p2",
+  "domain": "P",
+  "task": "3.3",
+  "type": "one",
+  "services": [
+   "elasticache",
+   "dynamodb"
+  ],
+  "stem": "A DynamoDB-backed product page is read thousands of times per second for the same few items, and the team wants microsecond reads with no application rewrite.",
+  "options": [
+   {
+    "text": "DynamoDB Accelerator (DAX).",
+    "correct": true,
+    "why": "Correct. DAX is a DynamoDB-specific write-through cache with microsecond reads, and it is API-compatible, so the application barely changes."
+   },
+   {
+    "text": "ElastiCache for Redis in front of DynamoDB.",
+    "correct": false,
+    "why": "It would work but requires the application to manage cache population and invalidation itself."
+   },
+   {
+    "text": "Increase the table's provisioned read capacity.",
+    "correct": false,
+    "why": "That raises throughput and cost but leaves latency in the millisecond range, not microseconds."
+   },
+   {
+    "text": "Enable DynamoDB Streams.",
+    "correct": false,
+    "why": "Streams emit change records for downstream processing; they do nothing for read latency."
+   }
+  ],
+  "takeaway": "Microseconds plus DynamoDB equals DAX. General-purpose caching or session state is ElastiCache."
+ },
+ {
+  "id": "p3",
+  "domain": "P",
+  "task": "3.4",
+  "type": "one",
+  "services": [
+   "cloudfront",
+   "ga"
+  ],
+  "stem": "A multiplayer game uses UDP, needs static IP addresses for its clients to connect to, and must fail over between Regions in seconds.",
+  "options": [
+   {
+    "text": "AWS Global Accelerator.",
+    "correct": true,
+    "why": "Correct. Global Accelerator provides two static anycast IPs, carries TCP and UDP over the AWS backbone, and shifts traffic on health-check failure in seconds."
+   },
+   {
+    "text": "Amazon CloudFront.",
+    "correct": false,
+    "why": "CloudFront is an HTTP and HTTPS CDN. It does not carry UDP and does not give you static IPs."
+   },
+   {
+    "text": "Route 53 failover records.",
+    "correct": false,
+    "why": "DNS failover is bounded by TTL and client caching, so 'seconds' is not reliable, and the clients still need a hostname rather than fixed IPs."
+   },
+   {
+    "text": "A Network Load Balancer with cross-zone load balancing.",
+    "correct": false,
+    "why": "An NLB gives static IPs but works within one Region, so it cannot fail over between Regions."
+   }
+  ],
+  "takeaway": "UDP, static IPs or fast regional failover: Global Accelerator. Cacheable HTTP content: CloudFront."
+ },
+ {
+  "id": "p4",
+  "domain": "P",
+  "task": "3.2",
+  "type": "one",
+  "services": [
+   "ec2"
+  ],
+  "stem": "An HPC simulation needs the lowest possible network latency between the nodes that run it.",
+  "options": [
+   {
+    "text": "Launch the nodes in a cluster placement group within one Availability Zone.",
+    "correct": true,
+    "why": "Correct. Cluster placement packs instances onto the same high-bandwidth, low-latency segment, which is what tightly coupled HPC needs."
+   },
+   {
+    "text": "Launch the nodes in a spread placement group across Availability Zones.",
+    "correct": false,
+    "why": "Spread placement deliberately separates instances for fault isolation, which raises latency between them."
+   },
+   {
+    "text": "Launch the nodes in a partition placement group.",
+    "correct": false,
+    "why": "Partition groups isolate racks for large distributed systems like HDFS, not for minimum inter-node latency."
+   },
+   {
+    "text": "Use a Network Load Balancer between the nodes.",
+    "correct": false,
+    "why": "A load balancer distributes client connections; it adds a hop rather than reducing node-to-node latency."
+   }
+  ],
+  "takeaway": "Cluster = tight and fast, one AZ. Spread = a few critical instances kept apart. Partition = large distributed data systems."
+ },
+ {
+  "id": "p5",
+  "domain": "P",
+  "task": "3.5",
+  "type": "one",
+  "services": [
+   "kinesis",
+   "sqs"
+  ],
+  "stem": "Clickstream data must be ingested in real time, consumed by three independent analytics applications, and be replayable for 24 hours after the fact.",
+  "options": [
+   {
+    "text": "Amazon Kinesis Data Streams.",
+    "correct": true,
+    "why": "Correct. A stream retains records for a configurable period and lets many consumers read the same records independently, which is what replay and multiple readers require."
+   },
+   {
+    "text": "Amazon SQS standard queues.",
+    "correct": false,
+    "why": "A message is consumed and deleted by one reader, and there is no replay of already-processed messages."
+   },
+   {
+    "text": "Amazon SNS with three subscriptions.",
+    "correct": false,
+    "why": "SNS pushes each message once with no retention, so nothing can be replayed."
+   },
+   {
+    "text": "Amazon Data Firehose into S3.",
+    "correct": false,
+    "why": "Firehose is delivery to a destination with no replay or multiple independent readers. It is often the thing downstream of a stream."
+   }
+  ],
+  "takeaway": "Replay and several independent consumers of the same record means Kinesis Data Streams, not SQS."
+ },
+ {
+  "id": "p6",
+  "domain": "P",
+  "task": "3.1",
+  "type": "one",
+  "services": [
+   "ebs"
+  ],
+  "stem": "A database needs a volume sustaining 40,000 IOPS with sub-millisecond latency and 99.999% durability.",
+  "options": [
+   {
+    "text": "An io2 Block Express volume with provisioned IOPS.",
+    "correct": true,
+    "why": "Correct. io2 is the high-IOPS, high-durability SSD family, and provisioned IOPS is what lets you commit to a specific number."
+   },
+   {
+    "text": "A gp3 volume with the maximum throughput setting.",
+    "correct": false,
+    "why": "gp3 is excellent general-purpose storage but tops out at 16,000 IOPS per volume and offers lower durability than io2."
+   },
+   {
+    "text": "An st1 throughput-optimized HDD volume.",
+    "correct": false,
+    "why": "st1 is a spinning-disk class designed for large sequential throughput, not for IOPS or low latency."
+   },
+   {
+    "text": "An instance store volume.",
+    "correct": false,
+    "why": "Instance store is very fast but ephemeral: the data is gone when the instance stops, which no database can accept."
+   }
+  ],
+  "takeaway": "gp3 is the sensible default. Go to io1/io2 only when the question names IOPS above gp3's ceiling or demands extra durability."
+ },
+ {
+  "id": "p7",
+  "domain": "P",
+  "task": "3.3",
+  "type": "one",
+  "services": [
+   "aurora",
+   "dynamodb"
+  ],
+  "stem": "An application has a fixed, well-known access pattern of key lookups, needs single-digit millisecond latency at unpredictable scale, and has no need for joins.",
+  "options": [
+   {
+    "text": "Amazon DynamoDB with on-demand capacity.",
+    "correct": true,
+    "why": "Correct. Key-value access at unpredictable scale with no joins is the DynamoDB case, and on-demand handles the unpredictability without capacity planning."
+   },
+   {
+    "text": "Amazon Aurora Serverless v2.",
+    "correct": false,
+    "why": "Aurora scales well, but a relational engine is unnecessary overhead when there are no joins and the access pattern is a key lookup."
+   },
+   {
+    "text": "Amazon RDS for MySQL with read replicas.",
+    "correct": false,
+    "why": "Replicas take minutes to add, so they do not absorb unpredictable spikes, and relational features are not needed."
+   },
+   {
+    "text": "Amazon Redshift.",
+    "correct": false,
+    "why": "Redshift is a columnar warehouse for analytics, not a low-latency operational key-value store."
+   }
+  ],
+  "takeaway": "No joins, known key, any scale: DynamoDB. Joins, transactions or SQL reporting: Aurora or RDS."
+ },
+ {
+  "id": "p8",
+  "domain": "P",
+  "task": "3.5",
+  "type": "one",
+  "services": [
+   "athena",
+   "redshift"
+  ],
+  "stem": "An analyst needs to run occasional ad-hoc SQL over 5 TB of compressed logs already in S3, with no infrastructure to manage and no cost when idle.",
+  "options": [
+   {
+    "text": "Amazon Athena with a Glue Data Catalog table.",
+    "correct": true,
+    "why": "Correct. Athena is serverless, queries S3 in place, and charges per terabyte scanned, so an idle month costs nothing."
+   },
+   {
+    "text": "Amazon Redshift with the data loaded into the cluster.",
+    "correct": false,
+    "why": "A provisioned cluster costs money whether or not anyone queries it, and loading 5 TB is work the question wants to avoid."
+   },
+   {
+    "text": "An EMR cluster running Presto.",
+    "correct": false,
+    "why": "It can do the job but you size, run and pay for a cluster, which contradicts 'no infrastructure to manage'."
+   },
+   {
+    "text": "Amazon OpenSearch Service.",
+    "correct": false,
+    "why": "OpenSearch is for low-latency search and dashboards over indexed data, and it runs a cluster you pay for continuously."
+   }
+  ],
+  "takeaway": "Occasional queries on S3 = Athena. Constant, heavy BI on loaded data = Redshift."
+ },
+ {
+  "id": "p9",
+  "domain": "P",
+  "task": "3.5",
+  "type": "one",
+  "services": [
+   "athena",
+   "s3classes"
+  ],
+  "stem": "Athena queries over a large S3 dataset of CSV files are slow and expensive. The team wants a cheaper, faster result without changing the queries.",
+  "options": [
+   {
+    "text": "Convert the data to Parquet and partition it by date.",
+    "correct": true,
+    "why": "Correct. Athena charges per byte scanned. A columnar format reads only the needed columns, and partitioning lets it skip whole prefixes, so both time and cost drop sharply."
+   },
+   {
+    "text": "Move the data to S3 Standard-IA.",
+    "correct": false,
+    "why": "That lowers storage cost but Athena scans the same number of bytes, and IA adds a retrieval charge per GB."
+   },
+   {
+    "text": "Increase the Athena query timeout.",
+    "correct": false,
+    "why": "That lets slow queries finish; it makes nothing faster or cheaper."
+   },
+   {
+    "text": "Enable S3 Transfer Acceleration on the bucket.",
+    "correct": false,
+    "why": "Transfer Acceleration speeds uploads from distant clients. It has no effect on in-Region query scanning."
+   }
+  ],
+  "takeaway": "Athena cost is bytes scanned. Columnar format plus partitioning plus compression is the standard answer."
+ },
+ {
+  "id": "p10",
+  "domain": "P",
+  "task": "3.2",
+  "type": "one",
+  "services": [
+   "lambda",
+   "containers",
+   "batch"
+  ],
+  "stem": "A nightly job processes thousands of independent files, each taking about 40 minutes of CPU.",
+  "options": [
+   {
+    "text": "AWS Batch on a managed compute environment using Spot Instances.",
+    "correct": true,
+    "why": "Correct. Batch queues and schedules large numbers of independent jobs, the 40-minute runtime rules out Lambda, and independent retryable jobs suit Spot."
+   },
+   {
+    "text": "AWS Lambda with the maximum timeout.",
+    "correct": false,
+    "why": "Lambda's hard limit is 15 minutes, so a 40-minute job cannot run there at all."
+   },
+   {
+    "text": "A single large EC2 instance running the files in sequence.",
+    "correct": false,
+    "why": "Sequential processing of thousands of 40-minute files would take months, and there is no parallelism."
+   },
+   {
+    "text": "Step Functions with a Map state calling Lambda.",
+    "correct": false,
+    "why": "The Map state parallelises well, but each Lambda invocation still hits the 15-minute ceiling."
+   }
+  ],
+  "takeaway": "Over 15 minutes rules out Lambda. Many independent jobs plus cost sensitivity is Batch on Spot."
+ },
+ {
+  "id": "p11",
+  "domain": "P",
+  "task": "3.4",
+  "type": "one",
+  "services": [
+   "tgw",
+   "peering"
+  ],
+  "stem": "A company has 30 VPCs across several accounts that must all reach each other and a data centre, with routing managed centrally.",
+  "options": [
+   {
+    "text": "AWS Transit Gateway, shared to the accounts with AWS RAM.",
+    "correct": true,
+    "why": "Correct. Transit Gateway is a hub: each VPC attaches once, routing is managed in one place, and the Direct Connect or VPN attaches to the same hub."
+   },
+   {
+    "text": "VPC peering between every pair of VPCs.",
+    "correct": false,
+    "why": "Full mesh for 30 VPCs is 435 peering connections, and peering is not transitive, so the data centre link would not be reachable through it."
+   },
+   {
+    "text": "A VPN between each VPC and the data centre.",
+    "correct": false,
+    "why": "That solves the hybrid leg but gives no VPC-to-VPC path and multiplies the tunnels to manage."
+   },
+   {
+    "text": "PrivateLink endpoints between the VPCs.",
+    "correct": false,
+    "why": "PrivateLink exposes a specific service one way; it is not general network routing between VPCs."
+   }
+  ],
+  "takeaway": "Count the VPCs. A few means peering. Many, or a hybrid link to share, means Transit Gateway."
+ },
+ {
+  "id": "p12",
+  "domain": "P",
+  "task": "3.3",
+  "type": "one",
+  "services": [
+   "dms",
+   "purposebuilt"
+  ],
+  "stem": "A 6 TB Oracle database must move to Aurora PostgreSQL with less than one hour of downtime.",
+  "options": [
+   {
+    "text": "Use the Schema Conversion Tool for the schema, then DMS with full load plus change data capture, cutting over when lag is near zero.",
+    "correct": true,
+    "why": "Correct. SCT handles the engine difference; DMS CDC keeps the target current while the source stays live, so the outage is only the cutover."
+   },
+   {
+    "text": "Export with Data Pump and import into Aurora.",
+    "correct": false,
+    "why": "A dump and load of 6 TB takes far longer than an hour and requires the source to be quiet throughout."
+   },
+   {
+    "text": "Create an Aurora read replica of the Oracle database and promote it.",
+    "correct": false,
+    "why": "Aurora cannot create a read replica of an Oracle database; replicas are same-engine."
+   },
+   {
+    "text": "Take an RDS snapshot of the Oracle instance and restore it as Aurora PostgreSQL.",
+    "correct": false,
+    "why": "Snapshots restore to the same engine. They cannot convert Oracle to PostgreSQL."
+   }
+  ],
+  "takeaway": "Different engines means SCT plus DMS. 'Minimal downtime' means change data capture."
+ },
+ {
+  "id": "p13",
+  "domain": "P",
+  "task": "3.1",
+  "type": "one",
+  "services": [
+   "fsx",
+   "s3classes"
+  ],
+  "stem": "A machine-learning training job needs hundreds of GB/s of throughput against a dataset that currently lives in S3.",
+  "options": [
+   {
+    "text": "Amazon FSx for Lustre linked to the S3 bucket.",
+    "correct": true,
+    "why": "Correct. Lustre is built for exactly this: it presents the S3 data as a high-throughput POSIX file system and can write results back to S3."
+   },
+   {
+    "text": "Amazon EFS in Max I/O mode.",
+    "correct": false,
+    "why": "EFS scales well but does not reach the throughput of Lustre for HPC and training workloads."
+   },
+   {
+    "text": "Copy the data to gp3 EBS volumes on each training node.",
+    "correct": false,
+    "why": "Every node would need its own copy, which is slow to seed and expensive, and gp3 throughput per volume is far below the requirement."
+   },
+   {
+    "text": "Read directly from S3 with the AWS CLI during training.",
+    "correct": false,
+    "why": "S3 is high throughput in aggregate but is an object API, not a low-latency POSIX file system for training loops."
+   }
+  ],
+  "takeaway": "HPC or ML training throughput over data in S3 is FSx for Lustre."
+ },
+ {
+  "id": "p14",
+  "domain": "P",
+  "task": "3.4",
+  "type": "one",
+  "services": [
+   "elb"
+  ],
+  "stem": "An application needs to route /api/* to one target group and /images/* to another, based on the request path.",
+  "options": [
+   {
+    "text": "An Application Load Balancer with path-based listener rules.",
+    "correct": true,
+    "why": "Correct. Path and host based routing is a layer 7 feature, which is what an ALB is for."
+   },
+   {
+    "text": "A Network Load Balancer with two listeners.",
+    "correct": false,
+    "why": "An NLB operates at layer 4 and cannot see URL paths; it can only distinguish by port."
+   },
+   {
+    "text": "A Gateway Load Balancer with two target groups.",
+    "correct": false,
+    "why": "GLB exists to put third-party appliances inline, not to route application requests."
+   },
+   {
+    "text": "Route 53 weighted records pointing at two load balancers.",
+    "correct": false,
+    "why": "DNS cannot see the request path at all; it resolves before the request is made."
+   }
+  ],
+  "takeaway": "Anything about paths, hostnames, headers or cookies is layer 7, which means ALB."
+ },
+ {
+  "id": "c1",
+  "domain": "C",
+  "task": "4.1",
+  "type": "one",
+  "services": [
+   "s3classes"
+  ],
+  "stem": "Log files are read heavily for 30 days, occasionally for the next 11 months, then must be kept for 7 years and are almost never read, though a retrieval must complete within 12 hours.",
+  "options": [
+   {
+    "text": "Lifecycle: Standard for 30 days, Standard-IA to one year, then Glacier Deep Archive.",
+    "correct": true,
+    "why": "Correct. This matches each access pattern to its cheapest class, and Deep Archive's standard retrieval of up to 12 hours fits the stated requirement."
+   },
+   {
+    "text": "Lifecycle: Standard for 30 days, then Glacier Instant Retrieval for 7 years.",
+    "correct": false,
+    "why": "Instant Retrieval costs considerably more per GB than Deep Archive, and millisecond access is not needed when 12 hours is acceptable."
+   },
+   {
+    "text": "Keep everything in S3 Standard with versioning.",
+    "correct": false,
+    "why": "Standard is the most expensive per GB and the data is barely touched after a year."
+   },
+   {
+    "text": "Use S3 One Zone-IA for the whole seven years.",
+    "correct": false,
+    "why": "One Zone-IA is cheaper but loses data if that Availability Zone is lost, which is unacceptable for a seven-year compliance record."
+   }
+  ],
+  "takeaway": "Map the retrieval time to the class: milliseconds = Instant Retrieval, minutes to hours = Flexible, up to 12 hours = Deep Archive."
+ },
+ {
+  "id": "c2",
+  "domain": "C",
+  "task": "4.2",
+  "type": "one",
+  "services": [
+   "pricing"
+  ],
+  "stem": "A workload runs 24/7 at a steady size for the next three years, but the team wants freedom to change instance family and Region.",
+  "options": [
+   {
+    "text": "A Compute Savings Plan.",
+    "correct": true,
+    "why": "Correct. Compute Savings Plans apply across instance family, size, Region, operating system and tenancy, and also cover Fargate and Lambda."
+   },
+   {
+    "text": "Standard Reserved Instances.",
+    "correct": false,
+    "why": "Standard RIs give the deepest discount but lock you to an instance family and Region, which the question rules out."
+   },
+   {
+    "text": "An EC2 Instance Savings Plan.",
+    "correct": false,
+    "why": "Closer, but it commits you to a specific instance family in a specific Region. Only the Compute plan is flexible across both."
+   },
+   {
+    "text": "Spot Instances.",
+    "correct": false,
+    "why": "Spot can be reclaimed with two minutes' notice, which is wrong for a steady production workload."
+   }
+  ],
+  "takeaway": "Flexibility across family and Region = Compute Savings Plan. Deepest discount, willing to commit = Standard RI."
+ },
+ {
+  "id": "c3",
+  "domain": "C",
+  "task": "4.4",
+  "type": "one",
+  "services": [
+   "endpoints",
+   "vpc"
+  ],
+  "stem": "A large bill line shows NAT gateway data processing charges, driven almost entirely by instances in private subnets writing to S3.",
+  "options": [
+   {
+    "text": "Create an S3 gateway VPC endpoint and route S3 traffic through it.",
+    "correct": true,
+    "why": "Correct. A gateway endpoint carries S3 traffic off the NAT path at no charge, eliminating both the per-GB processing fee and the data transfer."
+   },
+   {
+    "text": "Replace the NAT gateway with a NAT instance on a small EC2 instance.",
+    "correct": false,
+    "why": "That trades a managed service for one you run and scale yourself, and the traffic still crosses it."
+   },
+   {
+    "text": "Move the instances to public subnets with public IPs.",
+    "correct": false,
+    "why": "It removes the NAT cost but exposes the instances, which is a security regression."
+   },
+   {
+    "text": "Enable S3 Transfer Acceleration.",
+    "correct": false,
+    "why": "That is for fast long-distance uploads and adds cost rather than removing it."
+   }
+  ],
+  "takeaway": "NAT gateway charges driven by S3 or DynamoDB traffic are always answered with a free gateway endpoint."
+ },
+ {
+  "id": "c4",
+  "domain": "C",
+  "task": "4.4",
+  "type": "one",
+  "services": [
+   "vpc"
+  ],
+  "stem": "A VPC has private subnets in three Availability Zones, all routed through a single NAT gateway in one AZ. The team wants to cut cross-AZ data charges and remove a single point of failure.",
+  "options": [
+   {
+    "text": "Deploy a NAT gateway in each Availability Zone and route each subnet to the one in its own AZ.",
+    "correct": true,
+    "why": "Correct. Traffic then stays within its AZ, which removes the cross-AZ transfer charge, and the loss of one AZ no longer takes the other two offline."
+   },
+   {
+    "text": "Keep one NAT gateway but increase its bandwidth allocation.",
+    "correct": false,
+    "why": "NAT gateway bandwidth scales automatically, and this changes neither the cross-AZ charges nor the single point of failure."
+   },
+   {
+    "text": "Replace the NAT gateway with an internet gateway.",
+    "correct": false,
+    "why": "An internet gateway does not give private instances outbound access without public IPs."
+   },
+   {
+    "text": "Use a NAT instance in each AZ instead.",
+    "correct": false,
+    "why": "It fixes the AZ topology but adds patching, scaling and failover work for little saving."
+   }
+  ],
+  "takeaway": "One NAT gateway per AZ is both the resilience answer and the cross-AZ cost answer. The exam asks this often."
+ },
+ {
+  "id": "c5",
+  "domain": "C",
+  "task": "4.2",
+  "type": "one",
+  "services": [
+   "pricing",
+   "batch"
+  ],
+  "stem": "A CI build fleet runs for a few hours a day, tolerates interruption, and should cost as little as possible.",
+  "options": [
+   {
+    "text": "Spot Instances, with the build retried if an instance is reclaimed.",
+    "correct": true,
+    "why": "Correct. Interruption-tolerant, non-urgent batch work is the textbook Spot case, at up to 90% off On-Demand."
+   },
+   {
+    "text": "Reserved Instances for one year.",
+    "correct": false,
+    "why": "RIs assume steady, near-continuous use. Paying for 24 hours a day to use a few is poor value."
+   },
+   {
+    "text": "On-Demand Instances.",
+    "correct": false,
+    "why": "It works and has no commitment, but it is the most expensive option for work that can be interrupted."
+   },
+   {
+    "text": "Dedicated Hosts.",
+    "correct": false,
+    "why": "Dedicated Hosts exist for licence compliance and physical isolation, and cost the most of all."
+   }
+  ],
+  "takeaway": "'Can tolerate interruption' is the Spot trigger phrase. 'Steady, always on' is Savings Plans or RIs."
+ },
+ {
+  "id": "c6",
+  "domain": "C",
+  "task": "4.1",
+  "type": "one",
+  "services": [
+   "s3classes"
+  ],
+  "stem": "A bucket holds objects whose access pattern is unknown and changes unpredictably. The team does not want to design lifecycle rules.",
+  "options": [
+   {
+    "text": "S3 Intelligent-Tiering.",
+    "correct": true,
+    "why": "Correct. Intelligent-Tiering moves objects between access tiers automatically based on observed use, for a small monitoring fee per object and no retrieval charges."
+   },
+   {
+    "text": "S3 Standard-IA with a lifecycle rule back to Standard.",
+    "correct": false,
+    "why": "Lifecycle rules cannot move objects back based on access, and Standard-IA charges a retrieval fee each time a 'cold' object turns out to be warm."
+   },
+   {
+    "text": "S3 Standard for everything.",
+    "correct": false,
+    "why": "Safe but the most expensive per GB, and it never adapts."
+   },
+   {
+    "text": "S3 Glacier Flexible Retrieval with expedited retrievals.",
+    "correct": false,
+    "why": "Archive storage with retrieval delays and fees is wrong for data that might be accessed at any moment."
+   }
+  ],
+  "takeaway": "'Unknown' or 'unpredictable' access pattern is the exact phrase that selects Intelligent-Tiering."
+ },
+ {
+  "id": "c7",
+  "domain": "C",
+  "task": "4.1",
+  "type": "one",
+  "services": [
+   "snow",
+   "dx"
+  ],
+  "stem": "A company must move 200 TB to S3. Its internet link is 500 Mbps and is also needed for daily business.",
+  "options": [
+   {
+    "text": "AWS Snowball Edge devices shipped to AWS.",
+    "correct": true,
+    "why": "Correct. 200 TB over 500 Mbps is well over a month of saturated link even in theory, and the link is needed for other work. Shipping is faster and cheaper."
+   },
+   {
+    "text": "AWS DataSync over the existing internet connection.",
+    "correct": false,
+    "why": "DataSync is efficient but cannot beat physics: the transfer would still take more than a month and would consume the business link."
+   },
+   {
+    "text": "S3 Transfer Acceleration with multipart upload.",
+    "correct": false,
+    "why": "Acceleration improves long-distance throughput somewhat but does not change the fundamental bandwidth limit."
+   },
+   {
+    "text": "Order a Direct Connect circuit and transfer over it.",
+    "correct": false,
+    "why": "A new circuit typically takes weeks or months to provision, which is slower than shipping a device."
+   }
+  ],
+  "takeaway": "Always do the arithmetic: terabytes divided by link speed. Beyond roughly a week, the answer is Snow."
+ },
+ {
+  "id": "c8",
+  "domain": "C",
+  "task": "4.3",
+  "type": "one",
+  "services": [
+   "aurora",
+   "rds"
+  ],
+  "stem": "A development and test database is used intermittently during office hours and is idle at night and at weekends.",
+  "options": [
+   {
+    "text": "Aurora Serverless v2, which scales capacity with load.",
+    "correct": true,
+    "why": "Correct. Serverless v2 scales capacity up and down with demand, so an idle database costs far less than a provisioned instance running all night."
+   },
+   {
+    "text": "A provisioned Aurora cluster sized for peak.",
+    "correct": false,
+    "why": "You pay for peak capacity 24 hours a day, including the nights and weekends when nobody is using it."
+   },
+   {
+    "text": "RDS with a Multi-AZ deployment.",
+    "correct": false,
+    "why": "Multi-AZ roughly doubles cost for high availability a dev/test database does not need."
+   },
+   {
+    "text": "DynamoDB on-demand.",
+    "correct": false,
+    "why": "Also cheap when idle, but it changes the data model entirely, which a dev/test copy of a relational database cannot do."
+   }
+  ],
+  "takeaway": "Intermittent or unpredictable relational load is Aurora Serverless. Intermittent key-value is DynamoDB on-demand."
+ },
+ {
+  "id": "c9",
+  "domain": "C",
+  "task": "4.1",
+  "type": "one",
+  "services": [
+   "costtools"
+  ],
+  "stem": "Finance needs spend broken down per project across 15 accounts, at the level of individual line items.",
+  "options": [
+   {
+    "text": "Activate cost allocation tags and deliver the Cost and Usage Report to S3, queried with Athena.",
+    "correct": true,
+    "why": "Correct. The CUR is the only source with every line item, and cost allocation tags are what attribute each line to a project."
+   },
+   {
+    "text": "Use Cost Explorer grouped by service.",
+    "correct": false,
+    "why": "Cost Explorer is a visualisation over aggregated data; it does not expose individual line items."
+   },
+   {
+    "text": "Set an AWS Budget per project.",
+    "correct": false,
+    "why": "Budgets alert against a threshold. They do not produce a breakdown."
+   },
+   {
+    "text": "Read each account's monthly PDF invoice.",
+    "correct": false,
+    "why": "Invoices are per account and not broken down by project tag."
+   }
+  ],
+  "takeaway": "Line-item granularity means the Cost and Usage Report. Attribution by team or project means cost allocation tags."
+ },
+ {
+  "id": "c10",
+  "domain": "C",
+  "task": "4.2",
+  "type": "one",
+  "services": [
+   "computeoptimizer"
+  ],
+  "stem": "A fleet of m5.4xlarge instances averages 7% CPU. The mandate is to cut cost without redesigning the application.",
+  "options": [
+   {
+    "text": "Use Compute Optimizer recommendations to right-size, then cover the steady remainder with a Savings Plan.",
+    "correct": true,
+    "why": "Correct. Right-size first so you do not commit to capacity you do not need, then commit to what is left. Doing it in the other order locks in the waste."
+   },
+   {
+    "text": "Buy three-year Reserved Instances for the current m5.4xlarge fleet.",
+    "correct": false,
+    "why": "This commits you for three years to instances that are eight times larger than needed. It locks the waste in."
+   },
+   {
+    "text": "Move the workload to Lambda.",
+    "correct": false,
+    "why": "That is a redesign, which the question explicitly excludes."
+   },
+   {
+    "text": "Move the instances to Spot.",
+    "correct": false,
+    "why": "Spot suits interruption-tolerant work; a general application fleet is usually not, and the oversizing is untouched."
+   }
+  ],
+  "takeaway": "Right-size before you commit. Buying a reservation for an oversized fleet is the trap answer."
+ },
+ {
+  "id": "c11",
+  "domain": "C",
+  "task": "4.4",
+  "type": "one",
+  "services": [
+   "cloudfront"
+  ],
+  "stem": "A site serves large static assets to a worldwide audience from S3, and data transfer out is the biggest line on the bill.",
+  "options": [
+   {
+    "text": "Serve the assets through CloudFront with an appropriate cache policy.",
+    "correct": true,
+    "why": "Correct. CloudFront serves repeat requests from the edge, so origin fetches and S3 data transfer fall, and CloudFront's egress rate is lower than S3's."
+   },
+   {
+    "text": "Move the bucket to the Region with the cheapest storage.",
+    "correct": false,
+    "why": "Storage is not the cost being described, and it would worsen latency for most users."
+   },
+   {
+    "text": "Enable S3 Transfer Acceleration.",
+    "correct": false,
+    "why": "That speeds uploads to S3 and adds a per-GB charge. It is the wrong direction and increases cost."
+   },
+   {
+    "text": "Enable Requester Pays on the bucket.",
+    "correct": false,
+    "why": "That shifts the cost to the people downloading, which is not viable for a public website."
+   }
+  ],
+  "takeaway": "High egress to a global audience of cacheable content is always CloudFront, for both latency and cost."
+ },
+ {
+  "id": "c12",
+  "domain": "C",
+  "task": "4.1",
+  "type": "multi",
+  "services": [
+   "s3classes",
+   "s3"
+  ],
+  "stem": "A bucket's cost is rising and investigation shows millions of old object versions and many incomplete multipart uploads. Which two lifecycle actions reduce the bill? (Choose two.)",
+  "options": [
+   {
+    "text": "Add a lifecycle rule to expire noncurrent object versions after a set number of days.",
+    "correct": true,
+    "why": "Correct. With versioning on, every overwrite leaves the old version behind, billed in full and invisible in the normal object list."
+   },
+   {
+    "text": "Add a lifecycle rule to abort incomplete multipart uploads after 7 days.",
+    "correct": true,
+    "why": "Correct. Failed multipart uploads leave parts that are charged for and never appear as objects. This rule is close to free money."
+   },
+   {
+    "text": "Suspend versioning on the bucket.",
+    "correct": false,
+    "why": "That stops new versions but does not delete the millions already stored and paid for."
+   },
+   {
+    "text": "Enable Requester Pays.",
+    "correct": false,
+    "why": "That changes who pays for retrieval, not what is stored."
+   },
+   {
+    "text": "Switch the bucket to S3 Express One Zone.",
+    "correct": false,
+    "why": "Express One Zone is a high-performance class that costs more per GB, and it would not remove the stale versions."
+   }
+  ],
+  "takeaway": "Two quiet S3 cost leaks the exam likes: noncurrent versions and incomplete multipart uploads. Both are lifecycle rules."
+ }
+]
