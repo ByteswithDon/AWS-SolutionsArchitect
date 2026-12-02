@@ -13,9 +13,11 @@ try { got = JSON.parse(localStorage.getItem("saa-got") || "{}"); } catch (e) {}
 const save = () => { try { localStorage.setItem("saa-got", JSON.stringify(got)); } catch (e) {} };
 let filter = "all", query = "";
 let qFilter = "all", qLen = 10, qset = [], qans = {};
-let hist = [];
+let hist = [], seen = [];
 try { hist = JSON.parse(localStorage.getItem("saa-practice") || "[]"); } catch (e) {}
+try { seen = JSON.parse(localStorage.getItem("saa-seen") || "[]"); } catch (e) {}
 const saveHist = () => { try { localStorage.setItem("saa-practice", JSON.stringify(hist.slice(-40))); } catch (e) {} };
+const saveSeen = () => { try { localStorage.setItem("saa-seen", JSON.stringify(seen)); } catch (e) {} };
 
 const bar = (label, pct, c, right) => `<div class="bar" style="${c}"><div class="lab"><span>${esc(label)}</span><span>${esc(right)}</span></div><div class="tr"><div class="fl" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div></div>`;
 const gotBox = id => `<label class="got"><input type="checkbox" data-got="${esc(id)}" ${got[id] ? "checked" : ""}> Got it: I can draw it and explain why</label>`;
@@ -98,7 +100,12 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 function newSet() {
   const pool = Q.filter(q => qFilter === "all" || q.domain === qFilter);
   const n = qLen === "all" ? pool.length : Math.min(qLen, pool.length);
-  qset = shuffle(pool.slice()).slice(0, n).map(q => ({ q, order: shuffle(q.options.map((_, i) => i)) }));
+  // Unseen questions first, then the rest, so repeated sets work through the bank
+  // instead of serving the same handful back. Option order is shuffled too, so you
+  // learn the answer rather than its position.
+  const fresh = shuffle(pool.filter(q => !seen.includes(q.id)));
+  const old = shuffle(pool.filter(q => seen.includes(q.id)));
+  qset = [...fresh, ...old].slice(0, n).map(q => ({ q, order: shuffle(q.options.map((_, i) => i)) }));
   qans = {};
 }
 
@@ -148,6 +155,8 @@ function qCard(item, n) {
   </article>`;
 }
 
+const seenInScope = () => Q.filter(q => (qFilter === "all" || q.domain === qFilter) && seen.includes(q.id)).length;
+
 function viewPractice() {
   if (!qset.length) newSet();
   const done = qset.filter(x => qans[x.q.id]?.checked);
@@ -155,8 +164,8 @@ function viewPractice() {
   const pct = done.length ? Math.round(correct / done.length * 100) : 0;
   const chips = [["all", "All domains"], ...Object.entries(D)].map(([k, v]) =>
     `<button class="chip ${k === "all" ? "" : k}" data-qf="${k}" aria-pressed="${qFilter === k}" style="${k === "all" ? "" : DC[k]}">${v}</button>`).join("");
-  const lens = [10, 20, 40, "all"].map(n =>
-    `<button class="chip" data-qlen="${n}" aria-pressed="${qLen === n}">${n === "all" ? "Every question" : n + " questions"}</button>`).join("");
+  const lens = [10, 20, 65, "all"].map(n =>
+    `<button class="chip" data-qlen="${n}" aria-pressed="${qLen === n}">${n === "all" ? `Every question (${Q.length})` : n === 65 ? "65 · full exam length" : n + " questions"}</button>`).join("");
   const recent = hist.slice(-6).reverse().map(h =>
     `<tr><td>${esc(h.date)}</td><td>${esc(h.scope === "all" ? "All domains" : D[h.scope])}</td><td>${esc(h.correct)} / ${esc(h.total)}</td><td>${Math.round(h.correct / h.total * 100)}%</td></tr>`).join("");
   return `<section class="band">
@@ -164,7 +173,10 @@ function viewPractice() {
   <p class="lead">${Q.length} scenario questions, weighted like the real exam. Every option is explained, right or wrong, because knowing why the other three fail is what the exam actually tests. The real thing is 65 questions in 130 minutes, and 720 of 1000 passes.</p>
   <div class="filters">${chips}</div>
   <div class="filters">${lens}<button class="btn ghost" data-newset>New set</button></div>
-  <div class="tally"><b>${done.length} of ${qset.length} answered</b>${done.length ? ` · ${correct} correct · <b>${pct}%</b>` : ""}</div>
+  <div class="tallyrow">
+    <div class="tally"><b>${done.length} of ${qset.length} answered</b>${done.length ? ` · ${correct} correct · <b>${pct}%</b>` : ""}</div>
+    <span class="prog">${seenInScope()} of ${Q.filter(q => qFilter === "all" || q.domain === qFilter).length} seen in this scope${seenInScope() ? ` · <a href="#practice" data-reseen>start them over</a>` : ""}</span>
+  </div>
   <div class="qlist">${qset.map((x, i) => qCard(x, i + 1)).join("")}</div>
   ${recent ? `<h2 style="margin-top:34px">Your practice history</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Scope</th><th>Score</th><th>%</th></tr></thead><tbody>${recent}</tbody></table></div>` : ""}
   </section>`;
@@ -233,11 +245,18 @@ app.addEventListener("click", e => {
   const ql = e.target.closest("[data-qlen]");
   if (ql) { qLen = ql.dataset.qlen === "all" ? "all" : +ql.dataset.qlen; newSet(); render(); return; }
   if (e.target.closest("[data-newset]")) { newSet(); render(); return; }
+  const rs = e.target.closest("[data-reseen]");
+  if (rs) {
+    e.preventDefault();
+    seen = seen.filter(id => { const q = Q.find(x => x.id === id); return q && qFilter !== "all" && q.domain !== qFilter; });
+    saveSeen(); newSet(); render(); return;
+  }
   const ck = e.target.closest("[data-check]");
   if (ck) {
     const id = ck.dataset.check;
     if (!qans[id]?.picked.length) { ck.textContent = "Pick an answer first"; return; }
     qans[id].checked = true;
+    if (!seen.includes(id)) { seen.push(id); saveSeen(); }
     recordSet();
     const y = scrollY; render(); scrollTo(0, y);
     document.getElementById("q-" + id)?.scrollIntoView({ block: "nearest" });

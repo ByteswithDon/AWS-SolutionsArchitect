@@ -11,7 +11,7 @@ Every AWS service is a **station**. Every industry solution is a **route** throu
 | 3. Do it | A short hands-on lab in the console or Terraform |
 | 4. Lock it in | The "versus" pairs the exam swaps, which routes use this station, and a "Got it" check |
 
-Plus a **Practice** tab: scenario questions weighted like the real exam, where every option is explained, right or wrong.
+Plus a **Practice** tab: 130 scenario questions weighted like the real exam, where every option is explained, right or wrong. Sets draw unseen questions first and shuffle the option order, so repeated practice works through the bank instead of rehearsing the same handful in the same positions. Set lengths are 10, 20, 65 (full exam length) or everything.
 
 Coverage is audited against the [official SAA-C03 exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03.html) (guide version 1.1, 29 October 2026): 65 questions, 130 minutes, 720 of 1000 to pass, weighted Secure 30%, Resilient 26%, High-performing 24%, Cost-optimized 20%.
 
@@ -30,7 +30,7 @@ site/                 the website (no build step, plain HTML/CSS/JS)
   js/app.js           renders every view from the JSON below
   data/
     services.json     76 lessons: what, pick-when, scenario, lab, videos, links
-    questions.json    60 practice questions, every option explained
+    questions.json    130 practice questions, every option explained
     plan.json         exam date, countdown and the week-by-week plan
     versus.json       16 commonly confused pairs + trigger words
     routes.json       7 industry routes (the crosswalk)
@@ -106,7 +106,7 @@ Import the repo in Vercel. `vercel.json` already tells it to run the validator a
 - **Add a video to a lesson:** in `site/data/services.json`, find the service and add `{"title": "...", "id": "VIDEO_ID"}` to its `videos` list. The ID is the 11 characters after `watch?v=`.
 - **Log a practice test:** append an entry to `site/data/diagnostics.json`.
 - **Add an industry route:** add an object to `routes.json`; every `id` in `stops` must match a service.
-- **Add a practice question:** append to `site/data/questions.json`. The validator enforces the exam's own shape: multiple choice is exactly 4 options with 1 correct, multiple response is 5 or more with 2 or more correct, every option needs a `why`, and the bank must stay within 6 points of the real domain weighting.
+- **Add a practice question:** append to `site/data/questions.json`. Use the next free id in that domain's series (`s40`, `r35`, `p32`, `c27`). The validator enforces the exam's own shape: multiple choice is exactly 4 options with 1 correct, multiple response is 5 or more with 2 or more correct, every option needs a `why`, and the bank must stay within 6 points of the real domain weighting.
 - **Change the exam date or the plan:** edit `site/data/plan.json`. The countdown on the Start tab is computed from `examDate`.
 
 Push, and CodeBuild validates and deploys. If you make a typo, the build fails and the live site stays as it was.
