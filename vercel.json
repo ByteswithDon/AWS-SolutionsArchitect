@@ -1,0 +1,4 @@
+{
+  "buildCommand": "node scripts/validate.mjs",
+  "outputDirectory": "site"
+}

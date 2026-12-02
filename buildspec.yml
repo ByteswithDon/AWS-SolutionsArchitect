@@ -1,0 +1,19 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+  pre_build:
+    commands:
+      - echo "Validating study data"
+      - node scripts/validate.mjs
+  build:
+    commands:
+      # Long cache for CSS/JS, short cache for HTML and JSON so content edits show up fast
+      - aws s3 sync site "s3://$SITE_BUCKET" --delete --exclude "*.html" --exclude "data/*" --cache-control "public, max-age=86400"
+      - aws s3 sync site "s3://$SITE_BUCKET" --delete --exclude "*" --include "*.html" --include "data/*" --cache-control "no-cache"
+  post_build:
+    commands:
+      - aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+      - echo "Deployed $CODEBUILD_RESOLVED_SOURCE_VERSION"

@@ -1,0 +1,210 @@
+[
+  {
+    "a": {
+      "id": "sqs",
+      "name": "SQS",
+      "text": "Pull-based queue that buffers work."
+    },
+    "b": {
+      "id": "sns",
+      "name": "SNS",
+      "text": "Push to many subscribers at once."
+    },
+    "triggers": "'decouple', 'buffer', 'process later' point to SQS. 'notify multiple systems' points to SNS."
+  },
+  {
+    "a": {
+      "id": "kinesis",
+      "name": "Kinesis",
+      "text": "Real-time stream, ordered, replayable."
+    },
+    "b": {
+      "id": "sqs",
+      "name": "SQS",
+      "text": "Each message handled once, then gone."
+    },
+    "triggers": "'real-time analytics', 'replay', 'multiple consumers' point to Kinesis."
+  },
+  {
+    "a": {
+      "id": "rds",
+      "name": "RDS Multi-AZ",
+      "text": "Standby for high availability. It doesn't serve reads."
+    },
+    "b": {
+      "id": "rds",
+      "name": "Read replica",
+      "text": "Scales reads. Asynchronous, can be promoted."
+    },
+    "triggers": "'survive AZ failure' means Multi-AZ. 'read-heavy' or 'reporting' means a replica."
+  },
+  {
+    "a": {
+      "id": "aurora",
+      "name": "Aurora",
+      "text": "Relational, joins, SQL."
+    },
+    "b": {
+      "id": "dynamodb",
+      "name": "DynamoDB",
+      "text": "Key-value at any scale, serverless."
+    },
+    "triggers": "'schema', 'complex queries' point to Aurora. 'millions of requests', 'session', 'single-digit ms' point to DynamoDB."
+  },
+  {
+    "a": {
+      "id": "cloudfront",
+      "name": "CloudFront",
+      "text": "Caches HTTP content at the edge."
+    },
+    "b": {
+      "id": "ga",
+      "name": "Global Accelerator",
+      "text": "Static IPs, TCP/UDP, fast failover, no caching."
+    },
+    "triggers": "'static IP', 'UDP', 'gaming' point to GA. 'cache', 'static content' point to CloudFront."
+  },
+  {
+    "a": {
+      "id": "elb",
+      "name": "ALB",
+      "text": "Layer 7, path and host routing."
+    },
+    "b": {
+      "id": "elb",
+      "name": "NLB",
+      "text": "Layer 4, millions of requests per second, static IP."
+    },
+    "triggers": "'path-based' means ALB. 'ultra-low latency', 'TCP', 'Elastic IP' means NLB."
+  },
+  {
+    "a": {
+      "id": "sg",
+      "name": "Security group",
+      "text": "Stateful, instance level, allow only."
+    },
+    "b": {
+      "id": "sg",
+      "name": "NACL",
+      "text": "Stateless, subnet level, allow and deny."
+    },
+    "triggers": "'deny a specific IP' points to a NACL."
+  },
+  {
+    "a": {
+      "id": "ebs",
+      "name": "EBS",
+      "text": "Block storage, one instance, one AZ."
+    },
+    "b": {
+      "id": "efs",
+      "name": "EFS",
+      "text": "Shared file system, many instances, multi-AZ."
+    },
+    "triggers": "'shared across instances' points to EFS. S3 is for objects over HTTP."
+  },
+  {
+    "a": {
+      "id": "kms",
+      "name": "KMS",
+      "text": "Multi-tenant, AWS-managed hardware, integrated everywhere."
+    },
+    "b": {
+      "id": "kms",
+      "name": "CloudHSM",
+      "text": "Single tenant, you manage the keys."
+    },
+    "triggers": "'FIPS 140-2 Level 3' or 'full key control' point to CloudHSM."
+  },
+  {
+    "a": {
+      "id": "secrets",
+      "name": "Secrets Manager",
+      "text": "Automatic rotation."
+    },
+    "b": {
+      "id": "secrets",
+      "name": "Parameter Store",
+      "text": "Cheaper config store, no native rotation."
+    },
+    "triggers": "'rotate automatically' points to Secrets Manager."
+  },
+  {
+    "a": {
+      "id": "tgw",
+      "name": "Transit Gateway",
+      "text": "Hub and spoke, transitive."
+    },
+    "b": {
+      "id": "tgw",
+      "name": "VPC peering",
+      "text": "One-to-one, non-transitive, no overlapping CIDRs."
+    },
+    "triggers": "'many VPCs', 'simplify' point to TGW."
+  },
+  {
+    "a": {
+      "id": "dx",
+      "name": "Direct Connect",
+      "text": "Private, consistent, takes weeks."
+    },
+    "b": {
+      "id": "dx",
+      "name": "Site-to-Site VPN",
+      "text": "Encrypted, fast to set up, over the internet."
+    },
+    "triggers": "'consistent bandwidth' means Direct Connect. 'quickly', 'encrypted backup' means VPN."
+  },
+  {
+    "a": {
+      "id": "redshift",
+      "name": "Redshift",
+      "text": "Warehouse for heavy, constant BI."
+    },
+    "b": {
+      "id": "athena",
+      "name": "Athena",
+      "text": "Serverless SQL on S3, pay per query."
+    },
+    "triggers": "'ad-hoc', 'no infrastructure' point to Athena."
+  },
+  {
+    "a": {
+      "id": "lambda",
+      "name": "Lambda",
+      "text": "Event code under 15 minutes."
+    },
+    "b": {
+      "id": "containers",
+      "name": "Fargate",
+      "text": "Containers that run long, no servers."
+    },
+    "triggers": "'runs for hours' rules out Lambda."
+  },
+  {
+    "a": {
+      "id": "pricing",
+      "name": "Spot",
+      "text": "Up to 90% off, can be interrupted."
+    },
+    "b": {
+      "id": "pricing",
+      "name": "Savings Plans",
+      "text": "Commit for 1 to 3 years on steady load."
+    },
+    "triggers": "'fault-tolerant', 'can restart' point to Spot. 'steady 24/7' points to Savings Plans."
+  },
+  {
+    "a": {
+      "id": "guardduty",
+      "name": "GuardDuty",
+      "text": "Threat behaviour."
+    },
+    "b": {
+      "id": "macie",
+      "name": "Macie",
+      "text": "Sensitive data in S3."
+    },
+    "triggers": "'PII' means Macie. 'malicious activity' means GuardDuty. 'vulnerabilities' means Inspector."
+  }
+]

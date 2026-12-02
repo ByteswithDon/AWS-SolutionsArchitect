@@ -1,0 +1,15 @@
+[
+  {
+    "date": "2026-12-01",
+    "source": "Tutorials Dojo free sampler (timed)",
+    "correct": 6,
+    "total": 15,
+    "note": "Taken exhausted: worst case.",
+    "domains": {
+      "S": 25,
+      "R": 25,
+      "P": 50,
+      "C": 66.67
+    }
+  }
+]

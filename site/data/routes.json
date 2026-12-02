@@ -1,0 +1,302 @@
+[
+  {
+    "name": "Healthcare patient portal",
+    "color": "#e6261f",
+    "constraints": "HIPAA-style: protected health data encrypted everywhere, full audit trail, high availability, users log in.",
+    "stops": [
+      {
+        "id": "cognito",
+        "role": "patient login"
+      },
+      {
+        "id": "waf",
+        "role": "block attacks"
+      },
+      {
+        "id": "cloudfront",
+        "role": "fast, HTTPS"
+      },
+      {
+        "id": "elb",
+        "role": "ALB across AZs"
+      },
+      {
+        "id": "asg",
+        "role": "self-healing app"
+      },
+      {
+        "id": "aurora",
+        "role": "Multi-AZ, encrypted"
+      },
+      {
+        "id": "kms",
+        "role": "key control"
+      },
+      {
+        "id": "s3",
+        "role": "records + versioning"
+      },
+      {
+        "id": "macie",
+        "role": "find exposed PHI"
+      },
+      {
+        "id": "cloudtrail",
+        "role": "audit trail"
+      },
+      {
+        "id": "backup",
+        "role": "long retention"
+      }
+    ],
+    "examAngle": "Trigger words: 'PHI', 'audit', 'encrypt at rest and in transit'. Answer with KMS, TLS, CloudTrail, Multi-AZ."
+  },
+  {
+    "name": "Fintech payments",
+    "color": "#0a5cff",
+    "constraints": "Strict key control, account guardrails, real-time fraud checks, near-zero downtime across regions.",
+    "stops": [
+      {
+        "id": "org",
+        "role": "SCP guardrails"
+      },
+      {
+        "id": "kms",
+        "role": "customer keys"
+      },
+      {
+        "id": "apigw",
+        "role": "throttled API"
+      },
+      {
+        "id": "lambda",
+        "role": "payment logic"
+      },
+      {
+        "id": "stepfn",
+        "role": "charge + rollback"
+      },
+      {
+        "id": "dynamodb",
+        "role": "Global Tables"
+      },
+      {
+        "id": "kinesis",
+        "role": "fraud stream"
+      },
+      {
+        "id": "guardduty",
+        "role": "threat detection"
+      },
+      {
+        "id": "route53",
+        "role": "regional failover"
+      }
+    ],
+    "examAngle": "Trigger words: 'RPO near zero', 'multi-region', 'active-active'. Answer with DynamoDB Global Tables or Aurora Global Database."
+  },
+  {
+    "name": "E-commerce flash sale",
+    "color": "#ffb400",
+    "constraints": "Huge traffic spikes, carts must never be lost, orders must queue, and the cost must drop after the sale.",
+    "stops": [
+      {
+        "id": "route53",
+        "role": "DNS"
+      },
+      {
+        "id": "cloudfront",
+        "role": "cache catalog"
+      },
+      {
+        "id": "elb",
+        "role": "ALB"
+      },
+      {
+        "id": "asg",
+        "role": "scale on demand"
+      },
+      {
+        "id": "elasticache",
+        "role": "sessions + cache"
+      },
+      {
+        "id": "dynamodb",
+        "role": "cart"
+      },
+      {
+        "id": "sqs",
+        "role": "order buffer"
+      },
+      {
+        "id": "sns",
+        "role": "fan-out events"
+      },
+      {
+        "id": "aurora",
+        "role": "order records"
+      },
+      {
+        "id": "pricing",
+        "role": "Spot for batch"
+      }
+    ],
+    "examAngle": "Trigger words: 'unpredictable spikes', 'don't lose orders'. Answer with Auto Scaling, SQS, DynamoDB."
+  },
+  {
+    "name": "Media streaming",
+    "color": "#7b3fe4",
+    "constraints": "Global audience, large video files, fast playback, archive the old catalog cheaply.",
+    "stops": [
+      {
+        "id": "s3",
+        "role": "video origin"
+      },
+      {
+        "id": "lambda",
+        "role": "process on upload"
+      },
+      {
+        "id": "containers",
+        "role": "transcode jobs"
+      },
+      {
+        "id": "cloudfront",
+        "role": "edge delivery"
+      },
+      {
+        "id": "ga",
+        "role": "live, low-latency"
+      },
+      {
+        "id": "s3classes",
+        "role": "archive to Glacier"
+      },
+      {
+        "id": "budgets",
+        "role": "watch egress"
+      }
+    ],
+    "examAngle": "Trigger words: 'global users', 'latency', 'rarely accessed after 90 days'. Answer with CloudFront and a lifecycle to Glacier."
+  },
+  {
+    "name": "Lean SaaS startup",
+    "color": "#00a05a",
+    "constraints": "Small team, no servers to babysit, pay only for use, built to grow.",
+    "stops": [
+      {
+        "id": "cognito",
+        "role": "user accounts"
+      },
+      {
+        "id": "apigw",
+        "role": "API"
+      },
+      {
+        "id": "lambda",
+        "role": "business logic"
+      },
+      {
+        "id": "dynamodb",
+        "role": "app data"
+      },
+      {
+        "id": "eventbridge",
+        "role": "events + cron"
+      },
+      {
+        "id": "s3",
+        "role": "files + web"
+      },
+      {
+        "id": "secrets",
+        "role": "API keys"
+      },
+      {
+        "id": "budgets",
+        "role": "spend alerts"
+      }
+    ],
+    "examAngle": "Trigger words: 'least operational overhead', 'cost-effective'. That almost always means serverless and managed services."
+  },
+  {
+    "name": "Manufacturing IoT + hybrid",
+    "color": "#00a3c4",
+    "constraints": "A factory on-premises, sensors streaming data, a big one-time migration, analytics in the cloud.",
+    "stops": [
+      {
+        "id": "snow",
+        "role": "initial bulk move"
+      },
+      {
+        "id": "dx",
+        "role": "private link"
+      },
+      {
+        "id": "tgw",
+        "role": "many VPCs"
+      },
+      {
+        "id": "storagegw",
+        "role": "on-prem file share"
+      },
+      {
+        "id": "kinesis",
+        "role": "sensor stream"
+      },
+      {
+        "id": "s3",
+        "role": "data lake"
+      },
+      {
+        "id": "athena",
+        "role": "ad-hoc SQL"
+      },
+      {
+        "id": "redshift",
+        "role": "BI warehouse"
+      }
+    ],
+    "examAngle": "Trigger words: 'limited bandwidth', 'consistent connection', 'on-premises'. Answer with Snowball, Direct Connect, Storage Gateway."
+  },
+  {
+    "name": "Small online shop",
+    "color": "#ff5fa2",
+    "constraints": "A creator brand: low budget, seasonal drops, order emails, product photos load fast.",
+    "stops": [
+      {
+        "id": "s3",
+        "role": "static site + images"
+      },
+      {
+        "id": "cloudfront",
+        "role": "fast worldwide"
+      },
+      {
+        "id": "apigw",
+        "role": "checkout API"
+      },
+      {
+        "id": "lambda",
+        "role": "order logic"
+      },
+      {
+        "id": "dynamodb",
+        "role": "orders"
+      },
+      {
+        "id": "sqs",
+        "role": "drop-day buffer"
+      },
+      {
+        "id": "sns",
+        "role": "order emails"
+      },
+      {
+        "id": "budgets",
+        "role": "spend alerts"
+      }
+    ],
+    "examAngle": "The same patterns at small scale. Being able to explain why serverless suits seasonal traffic is senior-level thinking."
+  }
+]

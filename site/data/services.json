@@ -1,0 +1,945 @@
+[
+  {
+    "id": "iam",
+    "name": "IAM",
+    "domain": "S",
+    "what": "Controls who can do what in your AWS account, using users, groups, roles and policies.",
+    "pickWhen": "Any access control between AWS resources. Give EC2 and Lambda roles, never stored keys.",
+    "confusedWith": "Cognito, which is for your app's end users, not AWS access.",
+    "scenario": {
+      "prompt": "An EC2 app needs to read one S3 bucket.",
+      "answer": "Attach an IAM role with a least-privilege policy scoped to that bucket."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/iam/",
+      "faq": "https://aws.amazon.com/iam/faqs/",
+      "extra": []
+    },
+    "lab": "Create a role for EC2 with a policy allowing s3:GetObject on one bucket only. Launch a t3.micro with that role and run `aws s3 ls` against that bucket and another one. Watch the second call fail.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 IAM"
+  },
+  {
+    "id": "org",
+    "name": "Organizations + SCPs",
+    "domain": "S",
+    "what": "Groups many accounts and applies guardrails that cap what any account can do.",
+    "pickWhen": "Company-wide rules such as denying regions or blocking services, plus consolidated billing.",
+    "confusedWith": "IAM policies. Those grant access inside one account, while SCPs only limit and never grant.",
+    "scenario": {
+      "prompt": "Policy says nothing may run outside us-east-1.",
+      "answer": "Attach an SCP to the org root that denies other regions."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/organizations/",
+      "faq": "https://aws.amazon.com/organizations/faqs/",
+      "extra": []
+    },
+    "lab": "In a sandbox org, create an OU and attach an SCP that denies every region except us-east-1. Try launching in us-west-2 from a member account.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Organizations SCPs"
+  },
+  {
+    "id": "kms",
+    "name": "KMS",
+    "domain": "S",
+    "what": "Managed encryption keys, with every use logged to CloudTrail.",
+    "pickWhen": "Encryption at rest with audit and rotation. Use a customer managed key when you need control over the key.",
+    "confusedWith": "CloudHSM, a single-tenant hardware module that you manage yourself, for strict FIPS Level 3 requirements.",
+    "scenario": {
+      "prompt": "Compliance says we must control and audit our encryption key.",
+      "answer": "Use a customer managed KMS key, with CloudTrail logging its use."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/kms/",
+      "faq": "https://aws.amazon.com/kms/faqs/",
+      "extra": []
+    },
+    "lab": "Create a customer managed key. Turn on default encryption for an S3 bucket using it, upload a file, then find the Decrypt and GenerateDataKey events in CloudTrail.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 KMS"
+  },
+  {
+    "id": "secrets",
+    "name": "Secrets Manager",
+    "domain": "S",
+    "what": "Stores database passwords and API keys and rotates them automatically.",
+    "pickWhen": "Credentials that must rotate on a schedule without code changes.",
+    "confusedWith": "SSM Parameter Store, which is cheaper but has no built-in rotation.",
+    "scenario": {
+      "prompt": "Rotate the RDS password every 30 days.",
+      "answer": "Use Secrets Manager's native RDS rotation."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/secrets-manager/",
+      "faq": "https://aws.amazon.com/secrets-manager/faqs/",
+      "extra": []
+    },
+    "lab": "Store a fake database credential in Secrets Manager, set up rotation with the console's Lambda template, and read it with `aws secretsmanager get-secret-value`.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Secrets Manager"
+  },
+  {
+    "id": "cognito",
+    "name": "Cognito",
+    "domain": "S",
+    "what": "Sign-up and sign-in for your app's users, including social and SAML login.",
+    "pickWhen": "Mobile or web users need accounts, or temporary AWS credentials.",
+    "confusedWith": "IAM, which is for people and services administering AWS.",
+    "scenario": {
+      "prompt": "App users log in with Google and upload only to their own S3 folder.",
+      "answer": "Use Cognito user pools plus identity pools."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/cognito/",
+      "faq": "https://aws.amazon.com/cognito/faqs/",
+      "extra": []
+    },
+    "lab": "Create a user pool with the hosted UI, sign yourself up, and decode the ID token at jwt.io to see the claims.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Cognito"
+  },
+  {
+    "id": "waf",
+    "name": "WAF",
+    "domain": "S",
+    "what": "A web firewall that blocks SQL injection, XSS, bad IPs and floods, using rate rules.",
+    "pickWhen": "Attacks at layer 7 on CloudFront, ALB or API Gateway.",
+    "confusedWith": "Shield, which handles DDoS, and security groups, which work at layers 3 and 4.",
+    "scenario": {
+      "prompt": "A public site is hit with SQL injection.",
+      "answer": "Attach WAF managed rules to the ALB."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/waf/",
+      "faq": "https://aws.amazon.com/waf/faqs/",
+      "extra": []
+    },
+    "lab": "Put a web ACL with the AWS managed core rule set and a rate-based rule in front of a test ALB or CloudFront distribution. Send a request containing ' OR 1=1 and watch it get blocked.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 WAF"
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "domain": "S",
+    "what": "DDoS protection. Standard is free; Advanced adds a 24/7 response team and cost protection.",
+    "pickWhen": "The question mentions DDoS, especially with a need for expert support or bill protection.",
+    "confusedWith": "WAF, which filters requests by content.",
+    "scenario": {
+      "prompt": "A high-profile site needs DDoS response help and protection from a scaling bill.",
+      "answer": "Use Shield Advanced."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/shield/",
+      "faq": "https://aws.amazon.com/shield/faqs/",
+      "extra": []
+    },
+    "lab": "Open the Shield console and see which resources Standard already protects. Read the Advanced pricing page and note the monthly fee.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Shield"
+  },
+  {
+    "id": "guardduty",
+    "name": "GuardDuty",
+    "domain": "S",
+    "what": "Detects threats from CloudTrail, VPC Flow Logs and DNS logs.",
+    "pickWhen": "Spotting compromised instances, crypto-mining or unusual API calls.",
+    "confusedWith": "Inspector, which scans for vulnerabilities, and Macie, which finds PII in S3.",
+    "scenario": {
+      "prompt": "An instance starts talking to a known crypto-mining domain.",
+      "answer": "GuardDuty flags it, and EventBridge triggers an automated fix."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/guardduty/",
+      "faq": "https://aws.amazon.com/guardduty/faqs/",
+      "extra": []
+    },
+    "lab": "Turn on GuardDuty (it has a 30-day trial), then use 'Generate sample findings' and open a crypto-mining finding.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 GuardDuty"
+  },
+  {
+    "id": "macie",
+    "name": "Macie",
+    "domain": "S",
+    "what": "Uses machine learning to find sensitive data such as PII in S3.",
+    "pickWhen": "Auditing buckets for exposed customer or patient data.",
+    "confusedWith": "GuardDuty, which watches behaviour rather than data.",
+    "scenario": {
+      "prompt": "Find every bucket holding credit card numbers.",
+      "answer": "Run Macie discovery jobs."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/macie/",
+      "faq": "https://aws.amazon.com/macie/faqs/",
+      "extra": []
+    },
+    "lab": "Upload a CSV of fake names and card numbers to a bucket, then run a one-time Macie job against it.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Macie"
+  },
+  {
+    "id": "cloudtrail",
+    "name": "CloudTrail",
+    "domain": "S",
+    "what": "Records every API call: who did what, when, and from where.",
+    "pickWhen": "Auditing, forensics and compliance evidence.",
+    "confusedWith": "CloudWatch, which handles metrics, logs and alarms on performance.",
+    "scenario": {
+      "prompt": "An auditor asks who deleted the bucket.",
+      "answer": "Check the CloudTrail event history."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/cloudtrail/",
+      "faq": "https://aws.amazon.com/cloudtrail/faqs/",
+      "extra": []
+    },
+    "lab": "Delete a test object or bucket, then find who did it in CloudTrail event history.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 CloudTrail"
+  },
+  {
+    "id": "vpc",
+    "name": "VPC + subnets",
+    "domain": "S",
+    "what": "Your private network: public and private subnets, internet gateway, NAT gateway, route tables.",
+    "pickWhen": "Isolating tiers. The database goes in a private subnet, and private instances get outbound internet through a NAT gateway.",
+    "confusedWith": "Treating 'private' as meaning no internet at all. A NAT gateway allows outbound connections only.",
+    "scenario": {
+      "prompt": "Design a three-tier network for web, app and database. Where does each tier go, and how do private instances get patches?",
+      "answer": "Web tier in public subnets, app and database in private subnets, and private instances patch through a NAT gateway in each AZ."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/vpc/",
+      "faq": "https://aws.amazon.com/vpc/faqs/",
+      "extra": []
+    },
+    "lab": "Build a VPC with 2 public and 2 private subnets in Terraform: internet gateway, one NAT gateway, route tables. Destroy it afterwards, because NAT gateways cost money.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 VPC subnets"
+  },
+  {
+    "id": "sg",
+    "name": "Security groups vs NACLs",
+    "domain": "S",
+    "what": "Security groups are stateful, work at the instance level and only allow. NACLs are stateless, work at the subnet level and can allow or deny.",
+    "pickWhen": "You need to block a specific IP range. That takes a NACL deny rule.",
+    "confusedWith": "Each other, which is a classic exam trap.",
+    "scenario": {
+      "prompt": "Block one malicious CIDR from the whole subnet.",
+      "answer": "Add a NACL deny rule; a security group can't do it."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/vpc/",
+      "faq": null,
+      "extra": []
+    },
+    "lab": "Add a NACL deny rule for your own IP on a public subnet and watch SSH stop working. Then remove it and do the same with a security group, and notice you can't write a deny.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Security groups vs NACLs"
+  },
+  {
+    "id": "endpoints",
+    "name": "VPC endpoints",
+    "domain": "S",
+    "what": "Private access to AWS services without the internet. Gateway endpoints cover S3 and DynamoDB for free; interface endpoints use PrivateLink.",
+    "pickWhen": "Traffic must stay on the AWS network, or you want to cut NAT costs.",
+    "confusedWith": "A NAT gateway, which works but costs more and goes through the internet path.",
+    "scenario": {
+      "prompt": "A private-subnet app reads S3 with no internet access.",
+      "answer": "Add an S3 gateway endpoint."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/privatelink/",
+      "faq": "https://aws.amazon.com/privatelink/faqs/",
+      "extra": []
+    },
+    "lab": "In the VPC from the earlier lab, add an S3 gateway endpoint, remove the NAT route, and confirm the private instance can still reach S3.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 VPC endpoints"
+  },
+  {
+    "id": "elb",
+    "name": "Load balancers (ALB / NLB)",
+    "domain": "R",
+    "what": "ALB is HTTP-aware, with path and host routing. NLB handles TCP and UDP at very low latency with static IPs.",
+    "pickWhen": "Spreading traffic across AZs. ALB for web apps; NLB for extreme performance or static IPs.",
+    "confusedWith": "Global Accelerator, which works across regions rather than inside one.",
+    "scenario": {
+      "prompt": "Send /api and /images to different services.",
+      "answer": "Use ALB path-based routing."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/elasticloadbalancing/",
+      "faq": "https://aws.amazon.com/elasticloadbalancing/faqs/",
+      "extra": []
+    },
+    "lab": "Run two tiny containers or instances behind an ALB with path rules /a and /b pointing to different target groups.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Load balancers ALB NLB"
+  },
+  {
+    "id": "asg",
+    "name": "Auto Scaling",
+    "domain": "R",
+    "what": "Keeps the right number of healthy EC2 instances across AZs and replaces failed ones.",
+    "pickWhen": "Elastic traffic, self-healing, scheduled spikes.",
+    "confusedWith": "Elastic Beanstalk, which wraps Auto Scaling for you.",
+    "scenario": {
+      "prompt": "Traffic jumps at 9am on weekdays.",
+      "answer": "Use scheduled scaling plus target tracking at 50% CPU."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/ec2/autoscaling/",
+      "faq": "https://aws.amazon.com/ec2/autoscaling/faqs/",
+      "extra": []
+    },
+    "lab": "Create a launch template and an ASG with min 1, max 3, and target tracking at 50% CPU. Stress one instance with `stress` and watch it scale out.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Auto Scaling"
+  },
+  {
+    "id": "route53",
+    "name": "Route 53",
+    "domain": "R",
+    "what": "DNS with routing policies: failover, latency, weighted, geolocation, geoproximity.",
+    "pickWhen": "DR failover, sending users to their nearest region, canary releases.",
+    "confusedWith": "CloudFront, which caches content but doesn't route DNS.",
+    "scenario": {
+      "prompt": "Active-passive DR.",
+      "answer": "Use failover routing with a health check on the primary."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/route53/",
+      "faq": "https://aws.amazon.com/route53/faqs/",
+      "extra": []
+    },
+    "lab": "Create two records with failover routing and a health check. Break the primary and watch DNS answer with the secondary.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Route 53"
+  },
+  {
+    "id": "rds",
+    "name": "RDS (Multi-AZ, replicas)",
+    "domain": "R",
+    "what": "Managed relational databases. Multi-AZ gives high availability with a synchronous standby; read replicas scale reads asynchronously.",
+    "pickWhen": "The database must survive an AZ outage (Multi-AZ) or handle heavy reads (replicas).",
+    "confusedWith": "Each other. Multi-AZ is not for scaling reads.",
+    "scenario": {
+      "prompt": "Reporting queries slow down production.",
+      "answer": "Point them at a read replica."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/rds/",
+      "faq": "https://aws.amazon.com/rds/faqs/",
+      "extra": []
+    },
+    "lab": "Launch a db.t3.micro with Multi-AZ, then use 'Reboot with failover' and time how long the outage lasts.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 RDS Multi-AZ, replicas"
+  },
+  {
+    "id": "aurora",
+    "name": "Aurora",
+    "domain": "R",
+    "what": "AWS's cloud relational engine: 6 copies across 3 AZs, 15 replicas, Global Database, Serverless.",
+    "pickWhen": "High availability, fast cross-region DR, or unpredictable load with Serverless.",
+    "confusedWith": "DynamoDB, when the question needs joins or SQL.",
+    "scenario": {
+      "prompt": "A global app needs reads in Europe and recovery in under a minute.",
+      "answer": "Use Aurora Global Database."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/rds/aurora/",
+      "faq": "https://aws.amazon.com/rds/aurora/faqs/",
+      "extra": []
+    },
+    "lab": "Launch Aurora Serverless v2, connect with a SQL client, and look at the cluster's reader and writer endpoints.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Aurora"
+  },
+  {
+    "id": "dynamodb",
+    "name": "DynamoDB",
+    "domain": "R",
+    "what": "Serverless key-value NoSQL with millisecond latency at any scale, plus Global Tables.",
+    "pickWhen": "Massive scale, simple access patterns, multi-region active-active.",
+    "confusedWith": "Aurora, which is the pick for relational data and joins.",
+    "scenario": {
+      "prompt": "Millions of shopping-cart reads per second.",
+      "answer": "Use DynamoDB, adding DAX if you need microseconds."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/dynamodb/",
+      "faq": "https://aws.amazon.com/dynamodb/faqs/",
+      "extra": []
+    },
+    "lab": "Create a table with pk and sk keys, put 5 items from the CLI, and query by partition key. Then add a GSI.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 DynamoDB"
+  },
+  {
+    "id": "sqs",
+    "name": "SQS",
+    "domain": "R",
+    "what": "A queue that decouples producers from consumers. Standard or FIFO, with dead-letter queues.",
+    "pickWhen": "Buffering spikes so backends work at their own pace.",
+    "confusedWith": "SNS, which pushes to many subscribers, while SQS consumers pull.",
+    "scenario": {
+      "prompt": "An order flood overwhelms processing.",
+      "answer": "Put SQS in front and scale workers on queue depth."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/sqs/",
+      "faq": "https://aws.amazon.com/sqs/faqs/",
+      "extra": [
+        {
+          "title": "AWS decision guide: SQS, SNS or EventBridge?",
+          "url": "https://docs.aws.amazon.com/decision-guides/latest/sns-or-sqs-or-eventbridge/sns-or-sqs-or-eventbridge.html"
+        }
+      ]
+    },
+    "lab": "Create a standard queue plus a DLQ with maxReceiveCount set to 2. Send messages, receive one without deleting it twice, and watch it move to the DLQ.",
+    "videos": [
+      {
+        "title": "AWS Bites: All things SQS",
+        "id": "svoA-ds8-8c"
+      }
+    ],
+    "youtubeSearch": "SAA-C03 SQS"
+  },
+  {
+    "id": "sns",
+    "name": "SNS",
+    "domain": "R",
+    "what": "Pub/sub that pushes one message to many subscribers.",
+    "pickWhen": "Fan-out: one event, many reactions.",
+    "confusedWith": "SQS. A common combination is SNS fanning out to several SQS queues.",
+    "scenario": {
+      "prompt": "One order event goes to billing, shipping and email.",
+      "answer": "Use SNS fan-out to three SQS queues."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/sns/",
+      "faq": "https://aws.amazon.com/sns/faqs/",
+      "extra": [
+        {
+          "title": "AWS decision guide: SQS, SNS or EventBridge?",
+          "url": "https://docs.aws.amazon.com/decision-guides/latest/sns-or-sqs-or-eventbridge/sns-or-sqs-or-eventbridge.html"
+        }
+      ]
+    },
+    "lab": "Create a topic with two SQS queue subscribers and one email subscriber. Publish once and see it arrive in all three places.",
+    "videos": [
+      {
+        "title": "AWS Bites: Which AWS services should you use for events?",
+        "id": "CG7uhkKftoY"
+      }
+    ],
+    "youtubeSearch": "SAA-C03 SNS"
+  },
+  {
+    "id": "eventbridge",
+    "name": "EventBridge",
+    "domain": "R",
+    "what": "An event bus with rules, SaaS integrations and schedules.",
+    "pickWhen": "Routing events by content, third-party SaaS events, cron-style jobs.",
+    "confusedWith": "SNS, which has simpler fan-out and no content-based routing.",
+    "scenario": {
+      "prompt": "Run a cleanup Lambda every night at 2am.",
+      "answer": "Use an EventBridge schedule."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/eventbridge/",
+      "faq": "https://aws.amazon.com/eventbridge/faqs/",
+      "extra": [
+        {
+          "title": "AWS decision guide: SQS, SNS or EventBridge?",
+          "url": "https://docs.aws.amazon.com/decision-guides/latest/sns-or-sqs-or-eventbridge/sns-or-sqs-or-eventbridge.html"
+        }
+      ]
+    },
+    "lab": "Create a scheduled rule that runs a 'hello' Lambda every 5 minutes, then a rule that matches S3 object-created events.",
+    "videos": [
+      {
+        "title": "AWS Bites: EventBridge",
+        "id": "UjIE5qp-v8w"
+      },
+      {
+        "title": "AWS Bites: Which AWS services should you use for events?",
+        "id": "CG7uhkKftoY"
+      }
+    ],
+    "youtubeSearch": "SAA-C03 EventBridge"
+  },
+  {
+    "id": "stepfn",
+    "name": "Step Functions",
+    "domain": "R",
+    "what": "Orchestrates multi-step workflows with retries, branches and waits.",
+    "pickWhen": "Long or multi-step processes that need visible state.",
+    "confusedWith": "SQS chains, which are possible but harder to manage.",
+    "scenario": {
+      "prompt": "Validate, charge, ship, with rollback if the charge fails.",
+      "answer": "Use a Step Functions workflow."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/step-functions/",
+      "faq": "https://aws.amazon.com/step-functions/faqs/",
+      "extra": []
+    },
+    "lab": "Build a Step Functions workflow in Workflow Studio: Pass, then Choice, then two Lambdas, with a Retry on the first one.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Step Functions"
+  },
+  {
+    "id": "s3",
+    "name": "S3",
+    "domain": "R",
+    "what": "Object storage with 11 nines of durability, versioning and cross-region replication.",
+    "pickWhen": "Durable storage, static sites, data lakes, backups.",
+    "confusedWith": "EBS and EFS, which are block and file storage.",
+    "scenario": {
+      "prompt": "Protect against accidental deletes.",
+      "answer": "Turn on versioning and MFA Delete."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/s3/",
+      "faq": "https://aws.amazon.com/s3/faqs/",
+      "extra": []
+    },
+    "lab": "Turn on versioning, upload a file 3 times, delete it, then restore an old version by removing the delete marker.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 S3"
+  },
+  {
+    "id": "efs",
+    "name": "EFS",
+    "domain": "R",
+    "what": "A shared NFS file system across many Linux instances and AZs.",
+    "pickWhen": "Many servers need the same files.",
+    "confusedWith": "EBS, which attaches to one instance, and FSx, for Windows or Lustre.",
+    "scenario": {
+      "prompt": "Ten web servers share uploaded images.",
+      "answer": "Mount EFS on all of them."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/efs/",
+      "faq": "https://aws.amazon.com/efs/faqs/",
+      "extra": []
+    },
+    "lab": "Mount one EFS file system on two instances in different AZs. Write a file from one and read it from the other.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 EFS"
+  },
+  {
+    "id": "backup",
+    "name": "AWS Backup",
+    "domain": "R",
+    "what": "Central backup policies across services and accounts.",
+    "pickWhen": "Compliance retention across RDS, EBS, EFS and DynamoDB.",
+    "confusedWith": "Hand-made snapshots for each service.",
+    "scenario": {
+      "prompt": "Keep 7 years of backups for every database.",
+      "answer": "Use an AWS Backup plan with Vault Lock."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/backup/",
+      "faq": "https://aws.amazon.com/backup/faqs/",
+      "extra": []
+    },
+    "lab": "Create a backup plan with daily backups and 35-day retention, assign it a tag, and tag an EBS volume to see it get picked up.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 AWS Backup"
+  },
+  {
+    "id": "dr",
+    "name": "DR strategies",
+    "domain": "R",
+    "what": "Backup & restore, then pilot light, then warm standby, then multi-site. Each step lowers RTO and RPO and raises cost.",
+    "pickWhen": "The question gives a recovery time objective (RTO) and a budget.",
+    "confusedWith": "Picking multi-site when the budget is tight.",
+    "scenario": {
+      "prompt": "RTO of hours on a low budget: backup and restore.",
+      "answer": "RTO of minutes: warm standby."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/disaster-recovery/",
+      "faq": null,
+      "extra": [
+        {
+          "title": "DR whitepaper: options in the cloud",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+        },
+        {
+          "title": "AWS blog: Pilot light and warm standby",
+          "url": "https://aws.amazon.com/blogs/architecture/disaster-recovery-dr-architecture-on-aws-part-iii-pilot-light-and-warm-standby/"
+        }
+      ]
+    },
+    "lab": "Sketch all four DR strategies for one app, labeling RTO, RPO and the monthly cost of each. No console needed for this one.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 DR strategies"
+  },
+  {
+    "id": "ec2",
+    "name": "EC2 + placement groups",
+    "domain": "P",
+    "what": "Virtual machines. Families: C compute, R memory, M general, G/P GPU. Placement groups: cluster, spread, partition.",
+    "pickWhen": "Full OS control. Cluster placement for HPC, spread placement for critical instances.",
+    "confusedWith": "Lambda and Fargate, when you don't need servers.",
+    "scenario": {
+      "prompt": "An HPC job needs the lowest latency between nodes.",
+      "answer": "Use a cluster placement group in one AZ."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/ec2/",
+      "faq": "https://aws.amazon.com/ec2/faqs/",
+      "extra": []
+    },
+    "lab": "Launch one instance each from the C, M and R families and compare vCPU-to-memory ratios. Then create a cluster placement group.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 EC2 placement groups"
+  },
+  {
+    "id": "lambda",
+    "name": "Lambda",
+    "domain": "P",
+    "what": "Runs code with no servers, up to 15 minutes, and scales automatically.",
+    "pickWhen": "Event-driven, short jobs with spiky traffic.",
+    "confusedWith": "Fargate, for long-running containers.",
+    "scenario": {
+      "prompt": "Make a thumbnail on every S3 upload.",
+      "answer": "Trigger Lambda from the S3 event."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/lambda/",
+      "faq": "https://aws.amazon.com/lambda/faqs/",
+      "extra": []
+    },
+    "lab": "Write a Lambda triggered by S3 PUT that logs the object key. Upload a file and find the log line in CloudWatch.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Lambda"
+  },
+  {
+    "id": "containers",
+    "name": "ECS / EKS / Fargate",
+    "domain": "P",
+    "what": "ECS is AWS-native containers and EKS is Kubernetes. Fargate is serverless compute for both.",
+    "pickWhen": "The team already uses Kubernetes (EKS), or wants no servers to manage (Fargate).",
+    "confusedWith": "Lambda, which is better for short event code.",
+    "scenario": {
+      "prompt": "Move a Kubernetes app with minimal changes.",
+      "answer": "Use EKS, on Fargate for less operations work."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/containers/",
+      "faq": null,
+      "extra": []
+    },
+    "lab": "Deploy a public nginx image to ECS on Fargate behind an ALB using the console wizard, then tear it down.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 ECS EKS Fargate"
+  },
+  {
+    "id": "apigw",
+    "name": "API Gateway",
+    "domain": "P",
+    "what": "A managed front door for APIs, with throttling, auth and caching.",
+    "pickWhen": "Serverless REST or WebSocket APIs.",
+    "confusedWith": "ALB, which can also front Lambda but has no API management features.",
+    "scenario": {
+      "prompt": "A serverless REST API.",
+      "answer": "Use API Gateway with Lambda and DynamoDB."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/api-gateway/",
+      "faq": "https://aws.amazon.com/api-gateway/faqs/",
+      "extra": []
+    },
+    "lab": "Create an HTTP API with a Lambda integration, then add throttling at 5 requests per second and hit it with a loop.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 API Gateway"
+  },
+  {
+    "id": "cloudfront",
+    "name": "CloudFront",
+    "domain": "P",
+    "what": "A CDN that caches content at edge locations. Use origin access control to lock down S3.",
+    "pickWhen": "Global users, static or dynamic content, offloading the origin.",
+    "confusedWith": "Global Accelerator, which handles non-HTTP traffic and gives static IPs but doesn't cache.",
+    "scenario": {
+      "prompt": "Users in Asia load images slowly.",
+      "answer": "Put CloudFront in front of the S3 bucket."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/cloudfront/",
+      "faq": "https://aws.amazon.com/cloudfront/faqs/",
+      "extra": []
+    },
+    "lab": "Put CloudFront in front of a private S3 bucket using OAC. This repo's infra template does exactly this.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 CloudFront"
+  },
+  {
+    "id": "ga",
+    "name": "Global Accelerator",
+    "domain": "P",
+    "what": "Static anycast IPs that route over AWS's backbone to the healthiest endpoint.",
+    "pickWhen": "TCP/UDP apps such as gaming or VoIP, fixed IPs, fast regional failover.",
+    "confusedWith": "CloudFront, which caches HTTP.",
+    "scenario": {
+      "prompt": "A game needs fixed IPs and low latency worldwide.",
+      "answer": "Use Global Accelerator."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/global-accelerator/",
+      "faq": "https://aws.amazon.com/global-accelerator/faqs/",
+      "extra": []
+    },
+    "lab": "Read the Global Accelerator console flow (setting it up costs money) and draw how anycast IPs route to the nearest edge.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Global Accelerator"
+  },
+  {
+    "id": "elasticache",
+    "name": "ElastiCache",
+    "domain": "P",
+    "what": "An in-memory Redis or Memcached cache, and a session store.",
+    "pickWhen": "Repeated read-heavy queries, or sessions for stateless web servers.",
+    "confusedWith": "DAX, which caches DynamoDB only.",
+    "scenario": {
+      "prompt": "The product catalog query is slow and repeated.",
+      "answer": "Cache it with lazy loading in ElastiCache."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/elasticache/",
+      "faq": "https://aws.amazon.com/elasticache/faqs/",
+      "extra": []
+    },
+    "lab": "Launch Redis on a small node type (or the free tier), set and get a key from an instance in the same VPC, and write out lazy loading in pseudocode.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 ElastiCache"
+  },
+  {
+    "id": "ebs",
+    "name": "EBS volumes",
+    "domain": "P",
+    "what": "Block storage for one EC2 instance: gp3 general, io2 high IOPS, st1 throughput.",
+    "pickWhen": "Database disks. Match the volume type to the IOPS or throughput need.",
+    "confusedWith": "EFS, which is shared, and instance store, which is fast but lost on stop.",
+    "scenario": {
+      "prompt": "A database needs a sustained 64,000 IOPS.",
+      "answer": "Use io2."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/ebs/",
+      "faq": "https://aws.amazon.com/ebs/faqs/",
+      "extra": []
+    },
+    "lab": "Attach a gp3 volume, change its IOPS live with Elastic Volumes, then snapshot it and restore it in another AZ.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 EBS volumes"
+  },
+  {
+    "id": "kinesis",
+    "name": "Kinesis",
+    "domain": "P",
+    "what": "Data Streams handles real-time ordered ingest with replay. Firehose delivers to S3 or Redshift with no code.",
+    "pickWhen": "Clickstreams, IoT telemetry, real-time analytics.",
+    "confusedWith": "SQS, which doesn't replay messages or support many readers per record.",
+    "scenario": {
+      "prompt": "Real-time clickstream to a dashboard.",
+      "answer": "Use Kinesis Data Streams, then Firehose to S3."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/kinesis/data-streams/",
+      "faq": "https://aws.amazon.com/kinesis/data-streams/faqs/",
+      "extra": []
+    },
+    "lab": "Create a stream with 1 shard plus a Firehose to S3. Put records from the CLI and find them in S3 a minute later.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Kinesis"
+  },
+  {
+    "id": "redshift",
+    "name": "Redshift",
+    "domain": "P",
+    "what": "A columnar data warehouse for analytics on terabytes or petabytes.",
+    "pickWhen": "BI dashboards and complex joins across history.",
+    "confusedWith": "Athena, which queries S3 directly, serverless and pay per query.",
+    "scenario": {
+      "prompt": "Finance runs heavy daily BI reports.",
+      "answer": "Use Redshift."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/redshift/",
+      "faq": "https://aws.amazon.com/redshift/faqs/",
+      "extra": []
+    },
+    "lab": "Use the Redshift Serverless free trial: load the sample data and run one aggregate query.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Redshift"
+  },
+  {
+    "id": "athena",
+    "name": "Athena + Glue",
+    "domain": "P",
+    "what": "Athena runs SQL on S3 data with no servers. Glue handles ETL and the data catalog.",
+    "pickWhen": "Ad-hoc queries on logs or a data lake.",
+    "confusedWith": "Redshift, for heavy, constant workloads.",
+    "scenario": {
+      "prompt": "Query a year of ALB logs once a month.",
+      "answer": "Use Athena on S3."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/athena/",
+      "faq": "https://aws.amazon.com/athena/faqs/",
+      "extra": []
+    },
+    "lab": "Point a Glue crawler at a folder of CSVs in S3, then query them in Athena and note the data scanned.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Athena Glue"
+  },
+  {
+    "id": "pricing",
+    "name": "EC2 pricing models",
+    "domain": "C",
+    "what": "On-Demand, Savings Plans or Reserved (1 to 3 years), Spot (up to 90% off but can be interrupted), Dedicated Hosts.",
+    "pickWhen": "Steady load: Savings Plans. Interruptible batch work: Spot. Software licensing: Dedicated Hosts.",
+    "confusedWith": "Spot for anything that can't handle interruption.",
+    "scenario": {
+      "prompt": "Nightly batch jobs that can restart.",
+      "answer": "Use Spot Instances."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/ec2/pricing/",
+      "faq": null,
+      "extra": []
+    },
+    "lab": "Open the EC2 pricing pages and price one m5.large as On-Demand, a 1-year Savings Plan and Spot. Write down the percentage saved.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 EC2 pricing models"
+  },
+  {
+    "id": "s3classes",
+    "name": "S3 classes + lifecycle",
+    "domain": "C",
+    "what": "Standard, Intelligent-Tiering, Standard-IA, One Zone-IA, Glacier Instant/Flexible/Deep Archive.",
+    "pickWhen": "Unknown access patterns: Intelligent-Tiering. Old data: lifecycle rules to Glacier.",
+    "confusedWith": "Glacier, where retrieval time and fees matter.",
+    "scenario": {
+      "prompt": "Logs rarely read after 30 days but kept 7 years.",
+      "answer": "Lifecycle to IA, then Deep Archive."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/s3/storage-classes/",
+      "faq": null,
+      "extra": []
+    },
+    "lab": "Add a lifecycle rule to a bucket: Standard-IA at 30 days, Glacier Deep Archive at 180, expire at 2555 days.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 S3 classes lifecycle"
+  },
+  {
+    "id": "budgets",
+    "name": "Budgets + Cost Explorer",
+    "domain": "C",
+    "what": "Spending alerts and cost analysis.",
+    "pickWhen": "Alert before overspending, or find what's costing money.",
+    "confusedWith": "Trusted Advisor, which gives broader best-practice checks.",
+    "scenario": {
+      "prompt": "Email the team when spend passes 80% of forecast.",
+      "answer": "Set up AWS Budgets."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/aws-cost-management/aws-budgets/",
+      "faq": null,
+      "extra": []
+    },
+    "lab": "Create a $10 monthly budget with alerts at 80% and 100%. Do this one first in any personal account.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Budgets Cost Explorer"
+  },
+  {
+    "id": "storagegw",
+    "name": "Storage Gateway",
+    "domain": "C",
+    "what": "Lets on-premises apps use S3-backed storage. Modes: File, Volume, Tape.",
+    "pickWhen": "Hybrid storage, or replacing tape.",
+    "confusedWith": "DataSync, which moves data rather than serving it.",
+    "scenario": {
+      "prompt": "Replace physical tape backups.",
+      "answer": "Use Tape Gateway to Glacier."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/storagegateway/",
+      "faq": "https://aws.amazon.com/storagegateway/faqs/",
+      "extra": []
+    },
+    "lab": "Read the Storage Gateway setup flow and draw how File, Volume and Tape modes map to S3 and Glacier.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Storage Gateway"
+  },
+  {
+    "id": "snow",
+    "name": "DataSync / Snowball",
+    "domain": "C",
+    "what": "DataSync moves data online. Snowball ships a device for offline bulk transfer.",
+    "pickWhen": "Bandwidth too slow for the data size (Snowball), or recurring online syncs (DataSync).",
+    "confusedWith": "Each other. Do the math on transfer time.",
+    "scenario": {
+      "prompt": "500 TB over a 100 Mbps link would take months.",
+      "answer": "Use Snowball."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/snowball/",
+      "faq": "https://aws.amazon.com/snowball/faqs/",
+      "extra": []
+    },
+    "lab": "Calculate the transfer time for 500 TB at 100 Mbps and at 1 Gbps. Then read the Snowball Edge job flow.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 DataSync Snowball"
+  },
+  {
+    "id": "dx",
+    "name": "Direct Connect / VPN",
+    "domain": "C",
+    "what": "Direct Connect is a dedicated private line with consistent bandwidth. Site-to-Site VPN is quick and encrypted over the internet.",
+    "pickWhen": "Consistent hybrid throughput (Direct Connect) or fast setup and backup (VPN).",
+    "confusedWith": "Each other. Direct Connect takes weeks to set up.",
+    "scenario": {
+      "prompt": "Hybrid needs consistent throughput plus a backup.",
+      "answer": "Use Direct Connect with VPN as failover."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/directconnect/",
+      "faq": "https://aws.amazon.com/directconnect/faqs/",
+      "extra": []
+    },
+    "lab": "Draw a hybrid design with Direct Connect as primary and Site-to-Site VPN as backup, including where BGP decides the path.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Direct Connect VPN"
+  },
+  {
+    "id": "tgw",
+    "name": "Transit Gateway",
+    "domain": "C",
+    "what": "A hub connecting many VPCs and on-premises networks.",
+    "pickWhen": "Many VPCs, where meshes of peering connections get messy.",
+    "confusedWith": "VPC peering, which is one-to-one and non-transitive.",
+    "scenario": {
+      "prompt": "50 VPCs need to talk to each other and to the office.",
+      "answer": "Use Transit Gateway."
+    },
+    "links": {
+      "service": "https://aws.amazon.com/transit-gateway/",
+      "faq": "https://aws.amazon.com/transit-gateway/faqs/",
+      "extra": []
+    },
+    "lab": "Draw 4 VPCs plus on-premises connected through one Transit Gateway, and compare it with the full mesh of peering it replaces.",
+    "videos": [],
+    "youtubeSearch": "SAA-C03 Transit Gateway"
+  }
+]

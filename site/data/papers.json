@@ -1,0 +1,56 @@
+[
+  {
+    "domain": "S",
+    "title": "Security Pillar",
+    "why": "Your top priority. Identity, detection, data protection, incident response.",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html"
+  },
+  {
+    "domain": "R",
+    "title": "Reliability Pillar",
+    "why": "Second priority. Failure management, multi-AZ design, DR thinking.",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html"
+  },
+  {
+    "domain": "R",
+    "title": "Disaster Recovery of Workloads on AWS",
+    "why": "The four DR strategies with RTO and RPO. This content shows up on the exam.",
+    "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html"
+  },
+  {
+    "domain": "P",
+    "title": "Performance Efficiency Pillar",
+    "why": "Choosing compute, storage, database and network to fit the workload.",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/welcome.html"
+  },
+  {
+    "domain": "C",
+    "title": "Cost Optimization Pillar",
+    "why": "Pricing models, right-sizing, storage tiers.",
+    "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html"
+  },
+  {
+    "domain": "S",
+    "title": "AWS Well-Architected Framework (overview)",
+    "why": "Start here: the six pillars on one page.",
+    "url": "https://aws.amazon.com/architecture/well-architected/"
+  },
+  {
+    "domain": "P",
+    "title": "AWS Architecture Center",
+    "why": "Reference architectures by industry. The real-world version of the Routes tab.",
+    "url": "https://aws.amazon.com/architecture/"
+  },
+  {
+    "domain": "C",
+    "title": "All AWS whitepapers",
+    "why": "The full library, for when one topic pulls you deeper.",
+    "url": "https://aws.amazon.com/whitepapers/"
+  },
+  {
+    "domain": "S",
+    "title": "freeCodeCamp: free SAA-C03 full course (Andrew Brown)",
+    "why": "About 50 hours on YouTube. Use single sections as a second explanation when a lesson doesn't click.",
+    "url": "https://www.freecodecamp.org/news/pass-the-aws-certified-solutions-architect-associate-certification/"
+  }
+]
