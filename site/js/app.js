@@ -19,6 +19,16 @@ try { seen = JSON.parse(localStorage.getItem("saa-seen") || "[]"); } catch (e) {
 const saveHist = () => { try { localStorage.setItem("saa-practice", JSON.stringify(hist.slice(-40))); } catch (e) {} };
 const saveSeen = () => { try { localStorage.setItem("saa-seen", JSON.stringify(seen)); } catch (e) {} };
 
+/* Service briefings: on by default. A question that names STS and IAM is
+   useless to someone who does not yet know what they are, so each question
+   says what its services do before you answer, and links to the lesson and to
+   AWS for the detail. Only the neutral "what it is" line shows up front; the
+   "pick it when" decision rule stays in the lesson, because for a lot of these
+   questions that rule IS the answer. */
+let brief = true;
+try { brief = localStorage.getItem("saa-brief") !== "0"; } catch (e) {}
+const saveBrief = () => { try { localStorage.setItem("saa-brief", brief ? "1" : "0"); } catch (e) {} };
+
 /* ---- colour theme ----
    Light, dark or follow-the-OS, chosen here rather than inherited from the
    system. Default is light. index.html applies the stored choice before first
@@ -149,6 +159,27 @@ function recordSet() {
   saveHist();
 }
 
+function svcBrief(q) {
+  const list = q.services.map(id => by[id]).filter(Boolean);
+  if (!list.length) return "";
+  const names = list.map(s => s.name).join(" · ");
+  const body = list.map(s => {
+    const l = s.links || {};
+    const links = [`<a href="#lesson-${esc(s.id)}">Full lesson &rarr;</a>`];
+    if (l.service) links.push(ext(l.service, "AWS product page"));
+    if (l.faq) links.push(ext(l.faq, "FAQ"));
+    return `<div class="svc">
+      <div class="svctop"><b>${esc(s.name)}</b></div>
+      <p>${esc(s.what)}</p>
+      <p class="links">${links.join("")}</p>
+    </div>`;
+  }).join("");
+  return `<details class="brief"${brief ? " open" : ""}>
+    <summary>What these services are: <span class="k">${esc(names)}</span></summary>
+    ${body}
+  </details>`;
+}
+
 function qCard(item, n) {
   const { q, order } = item;
   const a = qans[q.id], checked = !!a?.checked;
@@ -169,6 +200,7 @@ function qCard(item, n) {
     <div class="qhead"><span class="qnum">${n}</span><span class="tag ${esc(q.domain)}">${esc(D[q.domain])}</span>
       <span class="clue">Task ${esc(q.task)}${q.type === "multi" ? ` · choose ${need}` : ""}</span>${verdict}</div>
     <p class="stem">${esc(q.stem)}</p>
+    ${svcBrief(q)}
     <div class="opts">${opts}</div>
     ${checked
       ? `<p class="takeaway"><span class="k">Remember:</span> ${esc(q.takeaway)}</p>
@@ -195,6 +227,7 @@ function viewPractice() {
   <p class="lead">${Q.length} scenario questions, weighted like the real exam. Every option is explained, right or wrong, because knowing why the other three fail is what the exam actually tests. The real thing is 65 questions in 130 minutes, and 720 of 1000 passes.</p>
   <div class="filters">${chips}</div>
   <div class="filters">${lens}<button class="btn ghost" data-newset>New set</button></div>
+  <div class="filters"><button class="chip" data-brief aria-pressed="${brief}">Explain the services in each question</button></div>
   <div class="tallyrow">
     <div class="tally"><b>${done.length} of ${qset.length} answered</b>${done.length ? ` · ${correct} correct · <b>${pct}%</b>` : ""}</div>
     <span class="prog">${seenInScope()} of ${Q.filter(q => qFilter === "all" || q.domain === qFilter).length} seen in this scope${seenInScope() ? ` · <a href="#practice" data-reseen>start them over</a>` : ""}</span>
@@ -267,6 +300,7 @@ app.addEventListener("click", e => {
   const ql = e.target.closest("[data-qlen]");
   if (ql) { qLen = ql.dataset.qlen === "all" ? "all" : +ql.dataset.qlen; newSet(); render(); return; }
   if (e.target.closest("[data-newset]")) { newSet(); render(); return; }
+  if (e.target.closest("[data-brief]")) { brief = !brief; saveBrief(); render(); return; }
   const rs = e.target.closest("[data-reseen]");
   if (rs) {
     e.preventDefault();

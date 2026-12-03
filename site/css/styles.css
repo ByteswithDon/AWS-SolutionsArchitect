@@ -223,3 +223,16 @@ th{font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--mute
 .tallyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:18px}
 .tallyrow .tally{margin-bottom:0}
 .tallyrow .prog{margin-top:0}
+
+/* ---- service briefing on a practice question ---- */
+.brief{border:1px solid var(--line);background:var(--bg);border-radius:var(--radius);padding:0 14px;margin:0 0 4px}
+.brief summary{cursor:pointer;padding:11px 0;font-size:14.5px;color:var(--mute);list-style-position:inside}
+.brief summary::marker{color:var(--line-2)}
+.brief summary:hover{color:var(--ink)}
+.brief[open] summary{border-bottom:1px solid var(--line);margin-bottom:2px}
+.svc{padding:12px 0;border-bottom:1px solid var(--line)}
+.svc:last-child{border-bottom:0}
+.svctop{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.svc p{margin:0;font-size:15px}
+.svc .links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:7px;font-size:14px}
+.svc .links a{font-weight:600}
