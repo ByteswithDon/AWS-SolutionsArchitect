@@ -38,7 +38,7 @@
   --Pm: light-dark(#e8a000, #ffc75e);
   --Cm: light-dark(#0f9a62, #57d2a0);
 
-  --band: #141920;        /* the header, dark in both schemes */
+  --band: light-dark(#f7f9fb, #161b22);  /* header surface, follows the theme */
   --radius: 14px;
 }
 :root[data-theme=light]{color-scheme:light}
@@ -60,12 +60,19 @@ code{font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:5
 .empty,.clue{color:var(--mute);font-size:14.5px}
 .k{font-weight:700}
 
-/* ---- header: always a dark band, so it carries the dark-tuned hues ---- */
-header{background:var(--band);color:#fff;border-bottom:1px solid light-dark(var(--band),#262e38)}
-header{--S:#ff9d92;--R:#93baff;--P:#ffc75e;--C:#57d2a0;--Sm:#ff9d92;--Rm:#93baff;--Pm:#ffc75e;--Cm:#57d2a0}
+/* ---- header: follows the chosen theme, so light mode is light the whole way down ---- */
+header{background:var(--band);color:var(--ink);border-bottom:1px solid var(--line)}
 header .band{display:grid;gap:14px;padding-bottom:22px}
-header p{margin:0;color:#b9c3ce;max-width:62ch}
-.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#dfe5ec}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.hrow h1{flex:1 1 320px}
+
+/* theme control: light is the default, and the choice is the reader's, not the OS's */
+.themepick{display:flex;gap:2px;flex:none;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:3px}
+.themepick button{font:600 13px Figtree,sans-serif;color:var(--mute);background:none;border:0;border-radius:99px;padding:7px 14px;min-height:34px;cursor:pointer}
+.themepick button:hover{color:var(--ink)}
+.themepick button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 /.14)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute)}
 .legend span{display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--cm,var(--c));flex:none}
 
@@ -101,12 +108,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 
 /* ---- filters ---- */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
-.chip{font:600 14px Figtree,sans-serif;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:8px;font:600 14px Figtree,sans-serif;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer}
 .chip:hover{border-color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--surface-2);color:var(--ink);border-color:var(--ink)}
-.chip.S,.chip.R,.chip.P,.chip.C{color:var(--c);border-color:color-mix(in oklab,var(--c) 45%,var(--bg))}
-.chip.S[aria-pressed=true],.chip.R[aria-pressed=true],.chip.P[aria-pressed=true],.chip.C[aria-pressed=true]{
-  background:color-mix(in oklab,var(--c) 18%,var(--bg));color:var(--c);border-color:var(--c)}
 input[type=search]{font:16px Figtree,sans-serif;padding:10px 15px;border-radius:99px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);min-height:44px;flex:1 1 220px}
 input[type=search]::placeholder{color:var(--mute)}
 

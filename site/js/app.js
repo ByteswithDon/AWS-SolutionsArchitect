@@ -19,6 +19,28 @@ try { seen = JSON.parse(localStorage.getItem("saa-seen") || "[]"); } catch (e) {
 const saveHist = () => { try { localStorage.setItem("saa-practice", JSON.stringify(hist.slice(-40))); } catch (e) {} };
 const saveSeen = () => { try { localStorage.setItem("saa-seen", JSON.stringify(seen)); } catch (e) {} };
 
+/* ---- colour theme ----
+   Light, dark or follow-the-OS, chosen here rather than inherited from the
+   system. Default is light. index.html applies the stored choice before first
+   paint; this only keeps the buttons and storage in step with it. */
+const THEMES = ["light", "dark", "auto"];
+let theme = "light";
+try { theme = localStorage.getItem("saa-theme") || "light"; } catch (e) {}
+if (!THEMES.includes(theme)) theme = "light";
+function applyTheme(t) {
+  theme = THEMES.includes(t) ? t : "light";
+  if (theme === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", theme);
+  try { localStorage.setItem("saa-theme", theme); } catch (e) {}
+  document.querySelectorAll("#themepick button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === theme)));
+}
+const themepick = document.getElementById("themepick");
+if (themepick) themepick.addEventListener("click", e => {
+  const b = e.target.closest("button[data-t]");
+  if (b) applyTheme(b.dataset.t);
+});
+applyTheme(theme);
+
 const bar = (label, pct, c, right) => `<div class="bar" style="${c}"><div class="lab"><span>${esc(label)}</span><span>${esc(right)}</span></div><div class="tr"><div class="fl" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div></div>`;
 const gotBox = id => `<label class="got"><input type="checkbox" data-got="${esc(id)}" ${got[id] ? "checked" : ""}> Got it: I can draw it and explain why</label>`;
 const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
@@ -63,7 +85,7 @@ function card(s) {
 }
 
 function viewStations() {
-  const chips = [["all", "All"], ...Object.entries(D)].map(([k, v]) => `<button class="chip ${k}" data-f="${k}" aria-pressed="${filter === k}" style="${k === "all" ? "" : DC[k]}">${v}</button>`).join("");
+  const chips = [["all", "All"], ...Object.entries(D)].map(([k, v]) => `<button class="chip ${k}" data-f="${k}" aria-pressed="${filter === k}" style="${k === "all" ? "" : DC[k]}">${k === "all" ? "" : '<i class="dot"></i>'}${v}</button>`).join("");
   return `<section class="band"><h2>Station index</h2>
   <p class="lead">${S.length} services the exam leans on. Tap one to open its lesson.</p>
   <div class="filters">${chips}<input type="search" id="q" value="${esc(query)}" placeholder="Search a service or keyword" aria-label="Search services"></div>
@@ -163,7 +185,7 @@ function viewPractice() {
   const correct = done.filter(x => isRight(x.q)).length;
   const pct = done.length ? Math.round(correct / done.length * 100) : 0;
   const chips = [["all", "All domains"], ...Object.entries(D)].map(([k, v]) =>
-    `<button class="chip ${k === "all" ? "" : k}" data-qf="${k}" aria-pressed="${qFilter === k}" style="${k === "all" ? "" : DC[k]}">${v}</button>`).join("");
+    `<button class="chip ${k === "all" ? "" : k}" data-qf="${k}" aria-pressed="${qFilter === k}" style="${k === "all" ? "" : DC[k]}">${k === "all" ? "" : '<i class="dot"></i>'}${v}</button>`).join("");
   const lens = [10, 20, 65, "all"].map(n =>
     `<button class="chip" data-qlen="${n}" aria-pressed="${qLen === n}">${n === "all" ? `Every question (${Q.length})` : n === 65 ? "65 · full exam length" : n + " questions"}</button>`).join("");
   const recent = hist.slice(-6).reverse().map(h =>

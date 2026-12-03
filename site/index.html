@@ -8,16 +8,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<script>
+/* Set the theme before first paint so the page never flashes the wrong one.
+   Default is light: a reader who has never chosen should not land on a black screen. */
+(function(){var t="light";try{t=localStorage.getItem("saa-theme")||"light"}catch(e){}
+if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)})();
+</script>
 </head>
 <body>
 <header><div class="band">
+<div class="hrow">
 <h1>Your SAA-C03 study map</h1>
+<div class="themepick" role="group" aria-label="Colour theme" id="themepick">
+<button type="button" data-t="light" aria-pressed="true">Light</button>
+<button type="button" data-t="dark" aria-pressed="false">Dark</button>
+<button type="button" data-t="auto" aria-pressed="false">Auto</button>
+</div>
+</div>
 <p>Every service is a station, and every industry solution is a route through them. Each station has its own lesson: hear it, see it, do it, lock it in.</p>
 <div class="legend">
-<span><i class="dot" style="--c:var(--S)"></i>Secure · 30%</span>
-<span><i class="dot" style="--c:var(--R)"></i>Resilient · 26%</span>
-<span><i class="dot" style="--c:var(--P)"></i>High-performing · 24%</span>
-<span><i class="dot" style="--c:var(--C)"></i>Cost-optimized · 20%</span>
+<span><i class="dot S"></i>Secure · 30%</span>
+<span><i class="dot R"></i>Resilient · 26%</span>
+<span><i class="dot P"></i>High-performing · 24%</span>
+<span><i class="dot C"></i>Cost-optimized · 20%</span>
 </div>
 </div></header>
 <nav><div class="in" role="tablist" id="tabs"></div></nav>
